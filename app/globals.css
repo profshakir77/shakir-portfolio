@@ -648,3 +648,13 @@ section>.wrap{position:relative;z-index:1}
 .band3d .acts{position:relative;z-index:3}
 @media (min-width:1101px){.band3d{padding-right:170px}.band3d .f3d{top:50%;margin-top:-65px}}
 @media (max-width:1100px){.band3d .f3d{display:none}}
+
+/* Certifications */
+.certs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.cert{display:block;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}
+.cert:hover{transform:translateY(-3px);border-color:var(--accent)}
+.cert img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+.cert-body{padding:18px 20px}
+.cert-body h3{font-size:17px;line-height:1.35;margin:0 0 8px;color:var(--text)}
+.cert-org{margin:0;font-weight:600;color:var(--accent-ink)}
+.cert-date{margin:4px 0 0;font-size:14px;color:var(--muted)}

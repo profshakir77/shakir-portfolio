@@ -299,6 +299,22 @@ export default function Home() {
         </div>
       </section>
 
+      <section id="certifications">
+        <div className="wrap">
+          <div className="shead"><div><div className="kicker">Certifications</div><h2>Always learning.</h2></div><p>Recent training and workshops that keep my skills current.</p></div>
+          <div className="certs">
+            <a className="card cert" href="/certificates/microsoft-copilot-prompt-engineering-2026.jpg" target="_blank" rel="noopener">
+              <img src="/certificates/microsoft-copilot-prompt-engineering-2026.jpg" alt="Certificate: Beyond Basic AI, Mastering Microsoft Copilot Through Prompt Engineering, awarded to Shakir Hussain" loading="lazy" width="1200" height="927" />
+              <div className="cert-body">
+                <h3>Beyond Basic AI: Mastering Microsoft Copilot Through Prompt Engineering</h3>
+                <p className="cert-org">Microsoft Student Ambassadors</p>
+                <p className="cert-date">November 21, 2026</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
       <section id="faq">
         <Float3D shape="sphere" side="left" />
         <div className="wrap">
