@@ -5,8 +5,8 @@ import { site } from '../lib/data';
 
 export const metadata = {
   metadataBase: new URL(site.url),
-  title: { default: 'Shakir Hussain Portfolio | Full-Stack Web Developer, Islamabad', template: '%s | Shakir Hussain' },
-  description: 'Shakir Hussain portfolio: full-stack web developer and CS educator at Air University Islamabad. Websites, online stores, web apps and AI chatbots for clients in Europe, the UAE, the US and Pakistan. 213+ sites built since 2018.',
+  title: { default: 'Shakir Hussain | Full-Stack Web Developer, Islamabad', template: '%s | Shakir Hussain' },
+  description: 'Full-stack web developer and CS educator in Islamabad. Websites, online stores, web apps and AI chatbots for clients in Europe, the UAE, the US and Pakistan.',
   keywords: ['Shakir Hussain', 'Shakir portfolio', 'Shakir Hussain portfolio', 'full-stack web developer Islamabad', 'web developer Pakistan', 'Next.js developer', 'web design Dubai', 'website design UAE', 'salon website developer', 'Air University'],
   authors: [{ name: 'Shakir Hussain' }],
   alternates: { canonical: '/' },
@@ -49,7 +49,6 @@ export default function RootLayout({ children }) {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,600;1,8..60,700&family=JetBrains+Mono:wght@400;600&display=swap" />
         <script src="/consent.js" defer />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([person, profilePage, website]) }} />
-        <meta property="og:image" content={`${site.url}/shakir-profile.jpg`} />
         <meta name="thumbnail" content={`${site.url}/shakir-profile.jpg`} />
       </head>
       <body>

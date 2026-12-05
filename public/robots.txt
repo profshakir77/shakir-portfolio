@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin.html
 Disallow: /api/
 
 Sitemap: https://shakir-portfolio-azure.vercel.app/sitemap.xml

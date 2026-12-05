@@ -10,8 +10,8 @@ import JsonLd from '../components/JsonLd';
 import { projects, services, marquee, labs, faqs, plans, whyEu, site, gulfPlans, gulfPoints } from '../lib/data';
 
 export const metadata = {
-  title: { absolute: 'Shakir Hussain Portfolio | Full-Stack Web Developer for EU Businesses' },
-  description: 'Full-stack web developer for European businesses: websites, online stores, web apps and AI chatbots. Fixed quotes in EUR, CET-friendly hours.',
+  title: { absolute: 'Shakir Hussain | Full-Stack Web Developer for EU Businesses' },
+  description: 'Full-stack web developer for European businesses: websites, online stores, web apps and AI chatbots. Fixed quotes in EUR, CET-friendly hours, GDPR-aware builds.',
   alternates: { canonical: '/' },
   keywords: ['freelance web developer Europe', 'full-stack developer remote', 'Next.js developer for hire', 'web developer Germany', 'web developer Netherlands', 'AI chatbot for website', 'WooCommerce developer EU', 'hire remote web developer'],
 };
@@ -34,7 +34,6 @@ const ld = [
     sameAs: [site.linkedin, site.github, site.facebook, site.instagram],
     hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Web development packages', itemListElement: plans.map((p) => ({ '@type': 'Offer', name: p.name, priceCurrency: 'EUR', price: p.price.replace(/[^\d]/g, ''), description: p.desc })) },
   },
-  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Shakir Hussain', url: site.url },
   { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ];
 
@@ -53,7 +52,7 @@ export default function Home() {
               <div><b>Shakir Hussain</b><small>Full-Stack Web Developer &middot; Islamabad</small></div>
             </div>
             <span className="status"><i />Available for new projects in Europe</span>
-            <h1>Websites and web apps that win you <span className="em">clients.</span></h1>
+            <h1>Websites and web apps for <span className="em">European businesses.</span></h1>
             <p className="lede">I&apos;m Shakir Hussain, a full-stack developer working with businesses across Europe. I plan, design and build fast websites, online stores and custom web apps, with clear fixed prices in EUR and calls that fit your working day.</p>
             <div className="cta">
               <a className="btn primary" href="/contact.html">Get a fixed quote &rarr;</a>
