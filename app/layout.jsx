@@ -13,7 +13,7 @@ export const metadata = {
   openGraph: { type: 'website', siteName: 'Shakir Hussain, Full-Stack Developer', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true, 'max-image-preview': 'large' },
-  verification: { google: 'RrD1NyX0B5qQoBq5hIUxQQ4bTpGCJoWXtoDCrc9wsac' },
+  verification: { google: ['RrD1NyX0B5qQoBq5hIUxQQ4bTpGCJoWXtoDCrc9wsac', 'gf-suF1ZemBTVB9FcrSuTVm800cr82KixzLEyqJ4NQ8'] },
   icons: { icon: [{ url: '/logo.svg', type: 'image/svg+xml' }, { url: '/favicon-32.png', sizes: '32x32' }], apple: '/apple-touch-icon.png' },
 };
 
