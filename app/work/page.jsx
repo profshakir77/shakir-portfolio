@@ -14,8 +14,8 @@ export default function Work() {
       <JsonLd data={breadcrumb('Work', '/work')} />
       <div className="pagehead">
         <div className="kicker"><b>Work</b> / Portfolio</div>
-        <h1>213+ websites, <span className="grad">here are a few.</span></h1>
-        <p className="lede">These are the ones I can show publicly. Plenty of client work is under NDA or in private repos, and I&apos;m happy to share references if you ask.</p>
+        <h1>Websites, online stores and web apps by <span className="grad">Shakir Hussain</span></h1>
+        <p className="lede">I have built over 213 websites. These are the ones I can show publicly. Plenty of client work is under NDA or in private repos, and I&apos;m happy to share references if you ask.</p>
       </div>
       <section style={{ paddingTop: 40 }}>
         <WorkGrid projects={projects} />
