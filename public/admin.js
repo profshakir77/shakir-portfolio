@@ -71,6 +71,31 @@
     if (el) el.textContent = String(n);
   }
 
+  // ---- Overview strip -------------------------------------------------------
+  var stats = { posts: 0, leads: 0, pendingStudents: 0, pendingProjects: 0, pendingReviews: 0 };
+
+  function renderStats() {
+    setCount('statPosts', stats.posts);
+    setCount('statLeads', stats.leads);
+    setCount('statStudents', stats.pendingStudents);
+    setCount('statProjects', stats.pendingProjects);
+    setCount('statReviews', stats.pendingReviews);
+    document.querySelectorAll('.stat[data-key]').forEach(function (el) {
+      el.classList.toggle('attn', stats[el.dataset.key] > 0);
+    });
+    var waiting = stats.pendingStudents + stats.pendingProjects + stats.pendingReviews;
+    var summary = $('statsSummary');
+    if (!summary) return;
+    summary.classList.toggle('waiting', waiting > 0);
+    summary.textContent = waiting
+      ? waiting + ' item' + (waiting === 1 ? '' : 's') + ' waiting for your approval.'
+      : 'All caught up. Nothing is waiting for approval.';
+  }
+
+  function countPending(list) {
+    return list.filter(function (x) { return (x.status || 'pending') === 'pending'; }).length;
+  }
+
   // Styled confirm dialog. Falls back to window.confirm where <dialog> is missing.
   var dialog = $('confirmDialog');
   function confirmAction(opts) {
@@ -247,6 +272,8 @@
         if (!r.ok) throw new Error('posts');
         var posts = r.data.posts || [];
         setCount('postCount', posts.length);
+        stats.posts = posts.length;
+        renderStats();
         if (!posts.length) {
           postsListEl.innerHTML = '<p class="empty-note">No posts published through this panel yet.</p>';
           return;
@@ -293,6 +320,8 @@
         if (!r.ok) throw new Error('leads');
         var leads = r.data.estimates || [];
         setCount('leadCount', leads.length);
+        stats.leads = leads.length;
+        renderStats();
         if (!leads.length) {
           leadsListEl.innerHTML = '<p class="empty-note">No estimate requests yet.</p>';
           return;
@@ -328,6 +357,8 @@
       el.textContent = String(counts[el.dataset.count] || 0);
     });
     setCount('studentCount', students.length);
+    stats.pendingStudents = counts.pending;
+    renderStats();
   }
 
   function renderStudents() {
@@ -460,6 +491,8 @@
         if (!r.ok) throw new Error('projects');
         var projects = r.data.projects || [];
         setCount('projectCount', projects.length);
+        stats.pendingProjects = countPending(projects);
+        renderStats();
         if (!projects.length) {
           projectsListEl.innerHTML = '<p class="empty-note">No projects submitted yet.</p>';
           return;
@@ -516,6 +549,8 @@
       .then(function (data) {
         var reviews = data.reviews || [];
         setCount('reviewCount', reviews.length);
+        stats.pendingReviews = countPending(reviews);
+        renderStats();
         if (!reviews.length) { reviewsListEl.innerHTML = '<p class="empty-note">No reviews yet.</p>'; return; }
         reviewsListEl.innerHTML = reviews.map(function (r) {
           var rating = Math.max(0, Math.min(5, Number(r.rating) || 0));

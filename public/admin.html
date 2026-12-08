@@ -112,6 +112,18 @@
   .dialog-actions .btn-confirm{ font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:600; border-radius:8px; padding:10px 16px; border:1px solid var(--adm-danger); background:var(--adm-danger); color:#fff; cursor:pointer; }
   .dialog-actions .btn-confirm.neutral{ background:var(--brass); border-color:var(--brass); color:var(--ink); }
 
+  /* Overview strip */
+  .stats{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+  .stat{ display:flex; flex-direction:column; gap:6px; background:var(--ink-2); border:1px solid var(--line); border-radius:var(--adm-radius); padding:14px 16px; text-decoration:none; color:var(--paper); transition:border-color .15s; }
+  .stat:hover{ border-color:var(--paper-dim); }
+  .stat:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .stat-num{ font-family:'JetBrains Mono', monospace; font-size:1.5rem; font-weight:600; line-height:1; }
+  .stat-label{ font-size:12px; color:var(--adm-muted); }
+  .stat.attn{ border-color:var(--adm-warn); }
+  .stat.attn .stat-num{ color:var(--adm-warn); }
+  .stats-summary{ font-size:13px; color:var(--adm-muted); margin:0 0 26px; }
+  .stats-summary.waiting{ color:var(--adm-warn); font-weight:600; }
+
   /* Login and dashboard states */
   #loginGate{ max-width:380px; margin:80px auto; text-align:center; }
   #loginGate input{ margin-bottom:14px; }
@@ -155,6 +167,15 @@
       <a href="#sec-projects">Projects</a>
       <a href="#sec-reviews">Reviews</a>
     </nav>
+
+    <div class="stats" aria-label="Overview">
+      <a class="stat" href="#sec-students" data-key="pendingStudents"><span class="stat-num" id="statStudents">0</span><span class="stat-label">Students awaiting approval</span></a>
+      <a class="stat" href="#sec-projects" data-key="pendingProjects"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects awaiting approval</span></a>
+      <a class="stat" href="#sec-reviews" data-key="pendingReviews"><span class="stat-num" id="statReviews">0</span><span class="stat-label">Reviews awaiting approval</span></a>
+      <a class="stat" href="#sec-leads" data-key="leads"><span class="stat-num" id="statLeads">0</span><span class="stat-label">Estimate requests</span></a>
+      <a class="stat" href="#sec-posts-list" data-key="posts"><span class="stat-num" id="statPosts">0</span><span class="stat-label">Blog posts</span></a>
+    </div>
+    <p class="stats-summary" id="statsSummary" aria-live="polite">Loading overview...</p>
 
     <section class="admin-card" id="sec-posts">
       <div class="admin-card-head">
