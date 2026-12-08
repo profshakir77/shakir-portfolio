@@ -92,6 +92,22 @@
   .group-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:24px 0 4px; padding:8px 0; border-bottom:2px solid var(--line); font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--paper); }
   .group-head:first-child{ margin-top:0; }
   .group-head .count{ font-size:11px; }
+
+  /* Bulk selection */
+  .bulk-bar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--ink); border:1px solid var(--brass); border-radius:8px; padding:10px 14px; margin:12px 0 0; font-size:13px; font-weight:600; }
+  .bulk-bar[hidden]{ display:none !important; }
+  .bulk-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .bulk-all{ display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--adm-muted); cursor:pointer; white-space:nowrap; }
+  .bulk-all input, .row-check{ width:16px; height:16px; margin:0; accent-color:var(--brass); cursor:pointer; }
+  .row-select{ display:flex; align-items:flex-start; padding-top:3px; cursor:pointer; }
+
+  /* Class insights */
+  .insights-wrap{ overflow-x:auto; margin-bottom:20px; border:1px solid var(--line); border-radius:8px; }
+  .insights-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  .insights-table th, .insights-table td{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .insights-table th{ font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--adm-muted); font-weight:700; background:var(--ink-2); }
+  .insights-table tr:last-child td{ border-bottom:none; }
+  .insights-table td:first-child{ font-family:'JetBrains Mono', monospace; font-weight:600; }
   .search input{ margin:0; font-size:13.5px; padding:8px 12px; }
 
   /* Feedback */
@@ -154,6 +170,16 @@
     .item-actions{ justify-content:flex-start; }
     .search{ max-width:none; width:100%; }
     #toasts{ left:16px; right:16px; max-width:none; }
+    .toolbar{ gap:8px; }
+    .toolbar .filter-select{ flex:1 1 calc(50% - 8px); min-width:0; }
+    .toolbar .seg{ width:100%; }
+    .toolbar .seg button{ flex:1 1 auto; justify-content:center; padding:8px 6px; }
+    .search{ flex-basis:100%; }
+    .bulk-bar{ flex-direction:column; align-items:stretch; }
+    .bulk-actions{ width:100%; }
+    .bulk-actions .act, .bulk-actions .btn-quiet{ flex:1 1 auto; text-align:center; padding:9px 10px; }
+    .admin-nav{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:12px; }
+    .admin-nav a{ flex-shrink:0; }
   }
 </style>
 </head>
@@ -253,7 +279,9 @@
           <p class="hint">Approve or reject registrations. Only approved students can log in and submit projects. Deleting an account removes its login and every project it submitted.</p>
         </div>
       </div>
+      <div id="studentInsights" aria-label="Students by class"></div>
       <div class="toolbar" role="group" aria-label="Filter student accounts">
+        <label class="bulk-all"><input type="checkbox" id="selectAllVisible"> Select all shown</label>
         <div class="seg" id="studentFilters">
           <button type="button" data-filter="all" aria-pressed="true">All <span class="n" data-count="all">0</span></button>
           <button type="button" data-filter="pending" aria-pressed="false">Pending <span class="n" data-count="pending">0</span></button>
@@ -276,6 +304,14 @@
         </select>
         <div class="search">
           <input type="search" id="studentSearch" placeholder="Search name or email" aria-label="Search student accounts">
+        </div>
+      </div>
+      <div class="bulk-bar" id="bulkBar" hidden>
+        <span id="bulkCount" aria-live="polite">0 selected</span>
+        <div class="bulk-actions">
+          <button type="button" class="act act-approve" id="bulkApprove">Approve selected</button>
+          <button type="button" class="act act-reject" id="bulkReject">Reject selected</button>
+          <button type="button" class="btn-quiet" id="bulkClear">Clear</button>
         </div>
       </div>
       <div id="studentsList" aria-live="polite" style="margin-top:12px"><div class="loading-line"></div></div>
