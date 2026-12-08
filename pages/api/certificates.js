@@ -29,6 +29,7 @@ function certificatePage(c) {
   const name = esc(c.studentName);
   const father = esc(c.fatherName);
   const course = esc(c.course);
+  const fromDate = c.fromDate ? esc(fmtDate(c.fromDate)) : '';
   const issuer = esc(c.issuer);
   const date = esc(fmtDate(c.date));
   const id = esc(c.id);
@@ -110,6 +111,7 @@ button { font: 600 14px system-ui, sans-serif; background: #0B1F3A; color: #fff;
   </div>
   <p class="lead">has successfully completed</p>
   <div class="line"><span class="fill course">${course}</span></div>
+  ${fromDate ? `<div class="line"><span>during the period from</span><span class="fill sm">${fromDate}</span><span>to</span><span class="fill sm">${date}</span></div>` : ''}
 
   <div class="foot">
     <div class="col"><span class="val">${date}</span><br>Date of issue</div>
@@ -160,12 +162,14 @@ export default async function handler(req, res) {
       if (studentName.length < 2) return res.status(400).json({ error: 'Enter the student name.' });
       if (course.length < 2) return res.status(400).json({ error: 'Enter the course or training name.' });
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Choose the date of issue.' });
+      const fromDate = String(body.fromDate || '').trim();
+      if (fromDate && (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || fromDate > date)) return res.status(400).json({ error: 'The from date must be before the date of issue.' });
 
       let id = newCode();
       const taken = await kvRequest(['EXISTS', `certificate:${id}`]).catch(() => 0);
       if (taken) id = newCode();
       const createdAt = Date.now();
-      await kvRequest(['HSET', `certificate:${id}`, 'id', id, 'studentName', studentName, 'fatherName', fatherName, 'course', course, 'issuer', issuer, 'date', date, 'createdAt', String(createdAt)]);
+      await kvRequest(['HSET', `certificate:${id}`, 'id', id, 'studentName', studentName, 'fatherName', fatherName, 'course', course, 'issuer', issuer, 'date', date, 'fromDate', fromDate, 'createdAt', String(createdAt)]);
       await kvRequest(['ZADD', 'certificates', String(createdAt), id]);
       return res.status(201).json({ ok: true, id });
     }
