@@ -349,6 +349,40 @@
   var students = [];
   var studentFilter = 'all';
   var studentQuery = '';
+  var studentSemester = '';
+  var studentSection = '';
+
+  // Students sort by semester, then section, then roll number (numeric-aware).
+  function compareRoll(a, b) {
+    var sa = Number(a.semester) || 99, sb = Number(b.semester) || 99;
+    if (sa !== sb) return sa - sb;
+    var ca = String(a.section || 'zz'), cb = String(b.section || 'zz');
+    if (ca !== cb) return ca.localeCompare(cb, undefined, { numeric: true });
+    return String(a.studentId || 'zz').localeCompare(String(b.studentId || 'zz'), undefined, { numeric: true });
+  }
+
+  function groupLabel(s) {
+    var sem = s.semester ? 'Semester ' + s.semester : 'No semester';
+    var sec = s.section ? 'Section ' + s.section : 'No section';
+    return sem + ' / ' + sec;
+  }
+
+  // Fill the semester and section dropdowns from the values actually present.
+  function populateStudentFilters() {
+    var sems = {}, secs = {};
+    students.forEach(function (s) {
+      if (s.semester) sems[s.semester] = true;
+      if (s.section) secs[s.section] = true;
+    });
+    var semSel = $('studentSemester'), secSel = $('studentSection');
+    var keepSem = studentSemester, keepSec = studentSection;
+    semSel.innerHTML = '<option value="">All semesters</option>' + Object.keys(sems).sort(function (a, b) { return a - b; })
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">Semester ' + escapeHtml(v) + '</option>'; }).join('');
+    secSel.innerHTML = '<option value="">All sections</option>' + Object.keys(secs).sort()
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">Section ' + escapeHtml(v) + '</option>'; }).join('');
+    semSel.value = keepSem;
+    secSel.value = keepSec;
+  }
 
   function updateStudentCounts() {
     var counts = { all: students.length, pending: 0, approved: 0, rejected: 0 };
@@ -368,6 +402,8 @@
       return;
     }
     var list = students.filter(function (s) {
+      if (studentSemester && String(s.semester) !== studentSemester) return false;
+      if (studentSection && String(s.section) !== studentSection) return false;
       if (studentFilter !== 'all' && s.status !== studentFilter) return false;
       if (!q) return true;
       return (String(s.name || '') + ' ' + String(s.email || '')).toLowerCase().indexOf(q) !== -1;
@@ -376,7 +412,8 @@
       studentsListEl.innerHTML = '<p class="empty-note">No accounts match this view.</p>';
       return;
     }
-    studentsListEl.innerHTML = list.map(function (s) {
+    list.sort(compareRoll);
+    var rowHtml = function (s) {
       var id = escapeHtml(s.id);
       var email = escapeHtml(s.email);
       var gh = safeUrl(s.github);
@@ -392,7 +429,7 @@
             '<p>' + meta + (s.createdAt ? ' &middot; joined ' + fmtDate(s.createdAt) : '') + '</p>' +
             (function () {
               var academic = [
-                s.studentId ? 'ID ' + s.studentId : '',
+                s.studentId ? 'Roll no. ' + s.studentId : '',
                 s.semester ? 'Semester ' + s.semester : '',
                 s.className || '',
                 s.section ? 'Section ' + s.section : '',
@@ -408,7 +445,21 @@
           '</div>' +
         '</div>'
       );
-    }).join('');
+    };
+
+    // Group rows under a heading per semester and section, each with its count.
+    var counts = {};
+    list.forEach(function (s) { var g = groupLabel(s); counts[g] = (counts[g] || 0) + 1; });
+    var html = '', lastGroup = null;
+    list.forEach(function (s) {
+      var g = groupLabel(s);
+      if (g !== lastGroup) {
+        html += '<div class="group-head"><span>' + escapeHtml(g) + '</span><span class="count">' + counts[g] + '</span></div>';
+        lastGroup = g;
+      }
+      html += rowHtml(s);
+    });
+    studentsListEl.innerHTML = html;
   }
 
   function loadStudents() {
@@ -417,6 +468,7 @@
         if (!r.ok) throw new Error('students');
         students = r.data.students || [];
         updateStudentCounts();
+        populateStudentFilters();
         renderStudents();
       })
       .catch(function () { showListError(studentsListEl, 'Could not load student accounts.', loadStudents); });
@@ -429,6 +481,15 @@
     document.querySelectorAll('#studentFilters button').forEach(function (b) {
       b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
     });
+    renderStudents();
+  });
+
+  $('studentSemester').addEventListener('change', function (e) {
+    studentSemester = e.target.value;
+    renderStudents();
+  });
+  $('studentSection').addEventListener('change', function (e) {
+    studentSection = e.target.value;
     renderStudents();
   });
 

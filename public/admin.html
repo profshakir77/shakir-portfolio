@@ -88,6 +88,10 @@
   .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); }
   .seg .n{ font-family:'JetBrains Mono', monospace; font-size:11px; opacity:.8; }
   .search{ flex:1; min-width:180px; max-width:320px; }
+  .filter-select{ width:auto; min-width:150px; margin:0; padding:8px 10px; font-size:13px; font-family:'Inter', sans-serif; background:var(--ink); color:var(--paper); border:1px solid var(--line); border-radius:8px; }
+  .group-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:24px 0 4px; padding:8px 0; border-bottom:2px solid var(--line); font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--paper); }
+  .group-head:first-child{ margin-top:0; }
+  .group-head .count{ font-size:11px; }
   .search input{ margin:0; font-size:13.5px; padding:8px 12px; }
 
   /* Feedback */
@@ -256,6 +260,12 @@
           <button type="button" data-filter="approved" aria-pressed="false">Approved <span class="n" data-count="approved">0</span></button>
           <button type="button" data-filter="rejected" aria-pressed="false">Rejected <span class="n" data-count="rejected">0</span></button>
         </div>
+        <select id="studentSemester" class="filter-select" aria-label="Filter by semester">
+          <option value="">All semesters</option>
+        </select>
+        <select id="studentSection" class="filter-select" aria-label="Filter by section">
+          <option value="">All sections</option>
+        </select>
         <div class="search">
           <input type="search" id="studentSearch" placeholder="Search name or email" aria-label="Search student accounts">
         </div>
