@@ -35,7 +35,6 @@ function certificatePage(c) {
   const date = esc(fmtDate(c.date));
   const fromDate = c.fromDate ? esc(fmtDate(c.fromDate)) : '';
   const id = esc(c.id);
-  const serial = esc(c.serial || c.id);
   const sigColor = SIG_COLORS[c.sigColor] || SIG_COLORS.navy;
   const period = fromDate
     ? `<p class="period">during the period from <b>${fromDate}</b> to <b>${date}</b></p>`
@@ -74,6 +73,7 @@ h1 { font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif; font-weigh
 .role { font-size: 12px; color: #4A5569; margin-top: 1mm; }
 .badge { position: absolute; left: 22mm; top: 34mm; width: 40mm; height: 52mm; }
 .serial { position: absolute; right: 26mm; top: 24mm; font-size: 13px; color: #26324A; letter-spacing: .06em; }
+.serial b { color: #0B0F18; font-family: "Courier New", monospace; letter-spacing: .12em; }
 .code { position: absolute; left: 26mm; bottom: 18mm; font-size: 11px; color: #4A5569; letter-spacing: .04em; margin: 0; }
 .dots { position: absolute; right: 24mm; bottom: 20mm; width: 46mm; height: 30mm; }
 .bar { position: fixed; top: 12px; right: 12px; }
@@ -151,8 +151,7 @@ button { font: 600 14px system-ui, sans-serif; background: #14233F; color: #fff;
     </div>
   </div>
 
-  <div class="serial">Sr# ${serial}</div>
-  <p class="code">Certificate ID ${id}</p>
+  <div class="serial">Certificate ID <b>${id}</b></div>
 
   <svg class="dots" viewBox="0 0 46 30" aria-hidden="true">
     <defs><pattern id="dp" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill="#1F3A63"/></pattern></defs>
