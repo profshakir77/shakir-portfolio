@@ -219,6 +219,7 @@
       <a href="#students">Students</a>
       <a href="#projects">Projects</a>
       <a href="#reviews">Reviews</a>
+      <a href="#certificates">Certificates</a>
     </nav>
 
     <div class="stats" aria-label="Overview">
@@ -371,6 +372,28 @@
       <div id="adminProjectsList" aria-live="polite"><div class="loading-line"></div></div>
     </section>
 
+    <section class="admin-card" id="sec-certificates" data-panel="certificates">
+      <div class="admin-card-head">
+        <div>
+          <h2>Certificates <span class="count" id="certCount">0</span></h2>
+          <p class="hint">Enter the student's name and course. Open the certificate and choose Save as PDF to download it.</p>
+        </div>
+      </div>
+      <form id="certForm" novalidate>
+        <div class="admin-row">
+          <div class="form-group"><label for="certName">Student name</label><input type="text" id="certName" maxlength="100" required></div>
+          <div class="form-group"><label for="certCourse">Course or training</label><input type="text" id="certCourse" maxlength="150" required></div>
+        </div>
+        <div class="admin-row">
+          <div class="form-group"><label for="certIssuer">Issued by</label><input type="text" id="certIssuer" maxlength="100" value="Shakir Hussain"></div>
+          <div class="form-group"><label for="certDate">Date of issue</label><input type="date" id="certDate" required></div>
+        </div>
+        <button type="submit" class="form-submit" id="certSubmitBtn">Create certificate</button>
+        <p class="admin-status" id="certStatus" role="status"></p>
+      </form>
+      <div id="certsList" aria-live="polite" style="margin-top:18px"></div>
+    </section>
+
     <section class="admin-card" id="sec-reviews" data-panel="reviews">
       <div class="admin-card-head">
         <div>
@@ -402,6 +425,6 @@
   </form>
 </dialog>
 
-<script src="/admin.js?v=2" defer></script>
+<script src="/admin.js?v=3" defer></script>
 </body>
 </html>
