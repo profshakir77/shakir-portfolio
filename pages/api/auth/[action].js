@@ -125,6 +125,34 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, message: 'Your account and its projects have been deleted.' });
   }
 
+  // ── change password ───────────────────────────────────────────────────────
+  // A logged-in student changes their own password. The current password is
+  // required, so a leftover session token alone cannot change it.
+  if (action === 'password') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const payload = verifyJWT(getTokenFromReq(req));
+    if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
+
+    const body = await readJsonBody(req);
+    const currentPassword = body.currentPassword || '';
+    const newPassword = body.newPassword || '';
+    if (!currentPassword) return res.status(400).json({ error: 'Enter your current password.' });
+    if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    if (newPassword === currentPassword) return res.status(400).json({ error: 'Choose a password different from your current one.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${payload.id}`, 'passwordHash']).catch(() => null);
+    if (!storedHash) return res.status(404).json({ error: 'Account not found.' });
+    if (!verifyPassword(currentPassword, storedHash)) return res.status(401).json({ error: 'Your current password is not correct.' });
+
+    try {
+      await kvRequest(['HSET', `student:${payload.id}`, 'passwordHash', hashPassword(newPassword)]);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not update your password. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your password has been updated.' });
+  }
+
   if (action === 'me') return res.status(405).json({ error: 'Method not allowed' });
   return res.status(404).json({ error: 'Not found.' });
 }

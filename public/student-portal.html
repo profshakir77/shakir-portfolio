@@ -160,6 +160,19 @@
         <div id="myProjects"><p style="color:var(--ink-dim);font-size:13.5px">Loading...</p></div>
       </div>
 
+      <!-- Change password -->
+      <div class="portal-card" style="margin-bottom:24px">
+        <h2>Change password</h2>
+        <p class="hint">Enter your current password, then choose a new one of at least 8 characters.</p>
+        <form id="passwordForm" novalidate>
+          <div class="form-group"><label for="currentPass">Current password</label><input type="password" id="currentPass" required autocomplete="current-password"></div>
+          <div class="form-group"><label for="newPass">New password</label><input type="password" id="newPass" required minlength="8" autocomplete="new-password"></div>
+          <div class="form-group"><label for="confirmNewPass">Confirm new password</label><input type="password" id="confirmNewPass" required minlength="8" autocomplete="new-password"></div>
+          <button type="submit" class="form-submit" id="passwordBtn">Update password</button>
+          <p class="status-msg" id="passwordStatus" role="status"></p>
+        </form>
+      </div>
+
       <!-- Delete account (two steps: reveal, then confirm with password) -->
       <div class="portal-card danger-card" style="margin-bottom:24px">
         <h2>Delete my account</h2>
@@ -368,6 +381,51 @@
   document.getElementById('logoutBtn').addEventListener('click', function() {
     clearToken(); location.reload();
   });
+
+  // --- Change password ---
+  (function () {
+    var form = document.getElementById('passwordForm');
+    var btn = document.getElementById('passwordBtn');
+    var status = document.getElementById('passwordStatus');
+
+    function setPassStatus(ok, msg) {
+      status.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+      status.textContent = msg;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var current = document.getElementById('currentPass').value;
+      var next = document.getElementById('newPass').value;
+      var confirmNext = document.getElementById('confirmNewPass').value;
+      if (!current) { setPassStatus(false, 'Enter your current password.'); return; }
+      if (next.length < 8) { setPassStatus(false, 'New password must be at least 8 characters.'); return; }
+      if (next !== confirmNext) { setPassStatus(false, 'The new passwords do not match.'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      fetch('/api/auth/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ currentPassword: current, newPassword: next }),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (res) {
+          if (res.ok) {
+            form.reset();
+            setPassStatus(true, 'Your password has been updated.');
+            return;
+          }
+          setPassStatus(false, res.data.error || 'Could not update your password.');
+        })
+        .catch(function () { setPassStatus(false, 'Could not reach the server. Please try again.'); })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = 'Update password';
+        });
+    });
+  })();
 
   // --- Delete account ---
   // The password is re-checked on the server, so a leftover session token alone can't delete the account.
