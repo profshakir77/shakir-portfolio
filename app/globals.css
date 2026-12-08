@@ -658,3 +658,12 @@ section>.wrap{position:relative;z-index:1}
 .cert-body h3{font-size:17px;line-height:1.35;margin:0 0 8px;color:var(--text)}
 .cert-org{margin:0;font-weight:600;color:var(--accent-ink)}
 .cert-date{margin:4px 0 0;font-size:14px;color:var(--muted)}
+
+/* Project group chips on the mentorship page */
+.proj-cats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.proj-cat{font:600 14px var(--sans);background:var(--card);color:var(--body);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.proj-cat span{font-size:12px;background:var(--bg3);color:var(--muted);border-radius:999px;padding:1px 8px}
+.proj-cat:hover{border-color:var(--accent)}
+.proj-cat[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.proj-cat[aria-selected="true"] span{background:rgba(255,255,255,.18);color:#fff}
+.proj-cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

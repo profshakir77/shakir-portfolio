@@ -19,7 +19,9 @@ export default async function handler(req, res) {
           const p = {};
           for (let i = 0; i < f.length; i += 2) p[f[i]] = f[i + 1];
           if (!isAdmin && p.status !== 'approved') return null;
-          return { id: p.id, studentId: p.studentId, studentName: p.studentName, title: p.title, description: p.description, tech: p.tech ? p.tech.split(',') : [], githubUrl: p.githubUrl, liveUrl: p.liveUrl, imageUrl: p.imageUrl, status: p.status, createdAt: Number(p.createdAt) };
+          // Class, section and semester come from the student's account so projects can be grouped.
+          const who = p.studentId ? await kvRequest(['HMGET', `student:${p.studentId}`, 'className', 'section', 'semester']).catch(() => []) : [];
+          return { id: p.id, studentId: p.studentId, studentName: p.studentName, title: p.title, description: p.description, tech: p.tech ? p.tech.split(',') : [], githubUrl: p.githubUrl, liveUrl: p.liveUrl, imageUrl: p.imageUrl, status: p.status, createdAt: Number(p.createdAt), className: who?.[0] || '', section: who?.[1] || '', semester: who?.[2] || '' };
         }));
         return res.status(200).json({ projects: projects.filter(Boolean) });
       } catch (err) {

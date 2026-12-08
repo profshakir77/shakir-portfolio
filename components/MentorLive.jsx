@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Tilt from './Tilt';
 
 function useApi(url, key) {
@@ -66,8 +66,23 @@ export function Team() {
   );
 }
 
+// Group label for a project: class and section, or "Other" when the student has neither.
+function categoryOf(p) {
+  if (!p.className && !p.section) return 'Other';
+  return [p.className, p.section ? 'Section ' + p.section : ''].filter(Boolean).join(' · ');
+}
+
 export function StudentProjects() {
   const { loading, items } = useApi('/api/projects', 'projects');
+  const groups = useMemo(() => {
+    const map = new Map();
+    items.forEach((p) => {
+      const k = categoryOf(p);
+      map.set(k, [...(map.get(k) || []), p]);
+    });
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+  }, [items]);
+  const [active, setActive] = useState(null);
   if (loading) return <div className="pgrid">{[0, 1, 2].map((i) => <div key={i} className="card skel tall" />)}</div>;
   if (!items.length) {
     return (
@@ -81,9 +96,21 @@ export function StudentProjects() {
       </div>
     );
   }
+  const current = groups.find(([k]) => k === active) ? active : groups[0][0];
+  const shown = (groups.find(([k]) => k === current) || [null, []])[1];
   return (
+    <>
+      {groups.length > 1 && (
+        <div className="proj-cats" role="tablist" aria-label="Project groups">
+          {groups.map(([k, list]) => (
+            <button key={k} type="button" role="tab" aria-selected={k === current} className="proj-cat" onClick={() => setActive(k)}>
+              {k} <span>{list.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
     <div className="pgrid">
-      {items.map((p) => (
+      {shown.map((p) => (
         <Tilt key={p.id} className="card proj">
           <div className="ph mono">
             {p.imageUrl ? <img src={p.imageUrl} alt={p.title} loading="lazy" /> : <span>{initials(p.title || 'P')}</span>}
@@ -103,5 +130,6 @@ export function StudentProjects() {
         </Tilt>
       ))}
     </div>
+    </>
   );
 }
