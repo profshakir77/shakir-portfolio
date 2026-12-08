@@ -35,6 +35,10 @@ export default async function handler(req, res) {
     const imagePattern = /^data:image\/(jpeg|png|webp);base64,/;
 
     if (!name || name.length < 2) return res.status(400).json({ error: 'Name is required (min 2 chars).' });
+    // Only Air University Islamabad student addresses can register, such as 2501251@students.au.edu.pk
+    if (!/^\d{4,}@students\.au\.edu\.pk$/.test(email)) {
+      return res.status(400).json({ error: 'Register with your Air University student email, such as 2501251@students.au.edu.pk.' });
+    }
     if (!studentId) return res.status(400).json({ error: 'Student ID (roll number) is required.' });
     if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Choose a semester from 1 to 8.' });
     if (!offeringId) return res.status(400).json({ error: 'Choose your course.' });
