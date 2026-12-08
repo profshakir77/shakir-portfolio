@@ -535,6 +535,7 @@
     selectedStudents[cb.dataset.id] = cb.checked;
     updateBulkBar();
   });
+  $('bulkAssign').addEventListener('click', applyBulkCourse);
   $('bulkApprove').addEventListener('click', function () { applyBulk('approve'); });
   $('bulkReject').addEventListener('click', function () { applyBulk('reject'); });
   $('bulkClear').addEventListener('click', function () {
@@ -603,6 +604,7 @@
         courses = r.data.offerings || [];
         setCount('courseCount', courses.length);
         renderCourses();
+        populateBulkCourse();
       })
       .catch(function () { showListError(coursesListEl, 'Could not load courses.', loadCourses); });
   }
@@ -705,8 +707,46 @@
     }
   }
 
+  function populateBulkCourse() {
+    var sel = $('bulkCourse');
+    if (!sel) return;
+    if (!courses.length) {
+      sel.innerHTML = '<option value="">Add a course first</option>';
+      return;
+    }
+    sel.innerHTML = courses.map(function (c) {
+      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.subject + ' | ' + c.className + ' | Sem ' + c.semester + ' | ' + capitalise(c.shift)) + '</option>';
+    }).join('');
+  }
+
+  // Moves every selected student into the chosen course (class, semester, subject, shift).
+  function applyBulkCourse() {
+    var offeringId = $('bulkCourse').value;
+    var targets = students.filter(function (s) { return selectedStudents[s.id]; });
+    if (!offeringId || !courses.length) { toast('Choose a course first.', true); return; }
+    if (!targets.length) { toast('Select at least one student.', true); return; }
+    var done = 0, failed = 0;
+    setBulkBusy(true);
+    targets.reduce(function (chain, s) {
+      return chain.then(function () {
+        return authedFetch('/api/students/' + encodeURIComponent(s.id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'assign-course', offeringId: offeringId }),
+        })
+          .then(function (res) { if (res.ok) done++; else failed++; })
+          .catch(function () { failed++; });
+      });
+    }, Promise.resolve()).then(function () {
+      setBulkBusy(false);
+      selectedStudents = {};
+      toast('Moved ' + done + ' student' + (done === 1 ? '' : 's') + ' to the course' + (failed ? '. ' + failed + ' could not be updated.' : '.'), failed > 0);
+      loadStudents();
+    });
+  }
+
   function setBulkBusy(on) {
-    ['bulkApprove', 'bulkReject', 'bulkClear'].forEach(function (id) {
+    ['bulkAssign', 'bulkApprove', 'bulkReject', 'bulkClear'].forEach(function (id) {
       var el = $(id);
       if (el) el.disabled = on;
     });

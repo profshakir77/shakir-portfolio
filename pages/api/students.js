@@ -46,6 +46,22 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH') {
     const body = await readJsonBody(req);
     const action = body.action;
+
+    // Put an existing student into a course: sets class, semester, subject and shift.
+    // The section is kept as it is, so check it after the change.
+    if (action === 'assign-course') {
+      const offeringId = String(body.offeringId || '');
+      const fields = offeringId ? await kvRequest(['HGETALL', `offering:${offeringId}`]).catch(() => null) : null;
+      if (!fields || !fields.length) return res.status(400).json({ error: 'Choose a course to assign.' });
+      const o = {};
+      for (let i = 0; i < fields.length; i += 2) o[fields[i]] = fields[i + 1];
+      await kvRequest(['HSET', `student:${id}`,
+        'className', o.className, 'subjectName', o.subject, 'semester', o.semester,
+        'shift', o.shift, 'offeringId', offeringId,
+      ]);
+      return res.status(200).json({ ok: true });
+    }
+
     if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'action must be approve or reject.' });
     const status = action === 'approve' ? 'approved' : 'rejected';
     await kvRequest(['HSET', `student:${id}`, 'status', status]);
