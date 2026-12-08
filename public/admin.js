@@ -133,7 +133,33 @@
     loadCourses();
     loadAdminProjects();
     loadReviews();
+    showPanel(panelFromHash());
   }
+
+  var PANELS = ['posts', 'estimates', 'courses', 'students', 'projects', 'reviews'];
+
+  function panelFromHash() {
+    var h = (location.hash || '').replace('#', '');
+    return PANELS.indexOf(h) !== -1 ? h : 'students';
+  }
+
+  // Show one section at a time. The overview stays on top; the nav and overview tiles pick the section.
+  function showPanel(name) {
+    document.querySelectorAll('[data-panel]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-panel') !== name;
+    });
+    document.querySelectorAll('.admin-nav a').forEach(function (a) {
+      if (a.getAttribute('href') === '#' + name) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  window.addEventListener('hashchange', function () {
+    if (dashboard.classList.contains('visible')) {
+      showPanel(panelFromHash());
+      window.scrollTo({ top: 0 });
+    }
+  });
 
   function tryUnlock(pw) {
     var btn = $('unlockBtn');

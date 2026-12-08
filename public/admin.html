@@ -39,6 +39,7 @@
   .admin-nav{ display:flex; gap:2px; flex-wrap:wrap; margin-bottom:30px; border-bottom:1px solid var(--line); }
   .admin-nav a{ font-size:14px; font-weight:600; color:var(--adm-muted); text-decoration:none; padding:10px 14px 12px; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .15s, border-color .15s; }
   .admin-nav a:hover{ color:var(--paper); border-bottom-color:var(--paper-dim); }
+  .admin-nav a[aria-current="page"]{ color:var(--paper); border-bottom-color:var(--brass); }
   .admin-nav a:focus-visible, .act:focus-visible, .seg button:focus-visible, .btn-quiet:focus-visible, .stat:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
 
   /* Overview: one ruled band of large figures */
@@ -212,24 +213,24 @@
 
   <div id="dashboard">
     <nav class="admin-nav" aria-label="Admin sections">
-      <a href="#sec-posts">Posts</a>
-      <a href="#sec-leads">Estimates</a>
-      <a href="#sec-courses">Courses</a>
-      <a href="#sec-students">Students</a>
-      <a href="#sec-projects">Projects</a>
-      <a href="#sec-reviews">Reviews</a>
+      <a href="#posts">Posts</a>
+      <a href="#estimates">Estimates</a>
+      <a href="#courses">Courses</a>
+      <a href="#students">Students</a>
+      <a href="#projects">Projects</a>
+      <a href="#reviews">Reviews</a>
     </nav>
 
     <div class="stats" aria-label="Overview">
-      <a class="stat" href="#sec-students" data-key="pendingStudents"><span class="stat-num" id="statStudents">0</span><span class="stat-label">Students awaiting approval</span></a>
-      <a class="stat" href="#sec-projects" data-key="pendingProjects"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects awaiting approval</span></a>
-      <a class="stat" href="#sec-reviews" data-key="pendingReviews"><span class="stat-num" id="statReviews">0</span><span class="stat-label">Reviews awaiting approval</span></a>
-      <a class="stat" href="#sec-leads" data-key="leads"><span class="stat-num" id="statLeads">0</span><span class="stat-label">Estimate requests</span></a>
-      <a class="stat" href="#sec-posts-list" data-key="posts"><span class="stat-num" id="statPosts">0</span><span class="stat-label">Blog posts</span></a>
+      <a class="stat" href="#students" data-key="pendingStudents"><span class="stat-num" id="statStudents">0</span><span class="stat-label">Students awaiting approval</span></a>
+      <a class="stat" href="#projects" data-key="pendingProjects"><span class="stat-num" id="statProjects">0</span><span class="stat-label">Projects awaiting approval</span></a>
+      <a class="stat" href="#reviews" data-key="pendingReviews"><span class="stat-num" id="statReviews">0</span><span class="stat-label">Reviews awaiting approval</span></a>
+      <a class="stat" href="#estimates" data-key="leads"><span class="stat-num" id="statLeads">0</span><span class="stat-label">Estimate requests</span></a>
+      <a class="stat" href="#posts" data-key="posts"><span class="stat-num" id="statPosts">0</span><span class="stat-label">Blog posts</span></a>
     </div>
     <p class="stats-summary" id="statsSummary" aria-live="polite">Loading overview...</p>
 
-    <section class="admin-card" id="sec-posts">
+    <section class="admin-card" id="sec-posts" data-panel="posts">
       <div class="admin-card-head">
         <div>
           <h2>Add a new blog post</h2>
@@ -253,7 +254,7 @@
       </form>
     </section>
 
-    <section class="admin-card" id="sec-posts-list">
+    <section class="admin-card" id="sec-posts-list" data-panel="posts">
       <div class="admin-card-head">
         <div>
           <h2>Manage posts <span class="count" id="postCount">0</span></h2>
@@ -263,7 +264,7 @@
       <div id="postsList" aria-live="polite"><div class="loading-line"></div></div>
     </section>
 
-    <section class="admin-card" id="sec-leads">
+    <section class="admin-card" id="sec-leads" data-panel="estimates">
       <div class="admin-card-head">
         <div>
           <h2>Estimate requests <span class="count" id="leadCount">0</span></h2>
@@ -273,7 +274,7 @@
       <div id="leadsList" aria-live="polite"><div class="loading-line"></div></div>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" data-panel="estimates">
       <div class="admin-card-head">
         <div>
           <h2>Contact form messages</h2>
@@ -282,7 +283,7 @@
       </div>
     </section>
 
-    <section class="admin-card" id="sec-courses">
+    <section class="admin-card" id="sec-courses" data-panel="courses">
       <div class="admin-card-head">
         <div>
           <h2>Courses <span class="count" id="courseCount">0</span></h2>
@@ -309,7 +310,7 @@
       <div id="coursesList" aria-live="polite" style="margin-top:18px"><div class="loading-line"></div></div>
     </section>
 
-    <section class="admin-card" id="sec-students">
+    <section class="admin-card" id="sec-students" data-panel="students">
       <div class="admin-card-head">
         <div>
           <h2>Student accounts <span class="count" id="studentCount">0</span></h2>
@@ -359,7 +360,7 @@
       <div id="studentsList" aria-live="polite" style="margin-top:12px"><div class="loading-line"></div></div>
     </section>
 
-    <section class="admin-card" id="sec-projects">
+    <section class="admin-card" id="sec-projects" data-panel="projects">
       <div class="admin-card-head">
         <div>
           <h2>Student projects <span class="count" id="projectCount">0</span></h2>
@@ -369,7 +370,7 @@
       <div id="adminProjectsList" aria-live="polite"><div class="loading-line"></div></div>
     </section>
 
-    <section class="admin-card" id="sec-reviews">
+    <section class="admin-card" id="sec-reviews" data-panel="reviews">
       <div class="admin-card-head">
         <div>
           <h2>Customer reviews <span class="count" id="reviewCount">0</span></h2>
