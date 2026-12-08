@@ -215,6 +215,10 @@
         </dl>
       </section>
 
+      <div id="idNotice" class="portal-card" hidden style="margin:20px 0 0;border-color:var(--accent,#E8603C)">
+        <p style="margin:0"><strong>Upload your student ID card.</strong> Your account does not have one yet. <a href="#" id="idNoticeLink">Upload it now</a>.</p>
+      </div>
+
       <nav class="sp-tabs" role="tablist" aria-label="Student dashboard">
         <button type="button" class="sp-tab" role="tab" id="tabProjects" aria-controls="panelProjects" aria-selected="true" data-tab="projects">Projects</button>
         <button type="button" class="sp-tab" role="tab" id="tabAccount" aria-controls="panelAccount" aria-selected="false" data-tab="account">Account</button>
@@ -255,6 +259,18 @@
       </div>
 
       <div id="panelAccount" role="tabpanel" aria-labelledby="tabAccount" data-panel="account" hidden>
+      <!-- Student ID card -->
+      <div class="portal-card" id="idCardCard">
+        <h2>Student ID card</h2>
+        <p class="hint" id="idCardState">Checking your account...</p>
+        <form id="idCardForm" novalidate>
+          <div class="form-group"><label for="idCardFile">Photo of the front of your card</label><input type="file" id="idCardFile" accept="image/jpeg,image/png,image/webp" required></div>
+          <img id="idCardPreview" alt="ID card preview" hidden style="margin-top:8px;width:100%;max-width:280px;border-radius:8px;border:1px solid #d1d5db;">
+          <button type="submit" class="form-submit" id="idCardBtn">Upload ID card</button>
+          <p class="status-msg" id="idCardStatus" role="status"></p>
+        </form>
+      </div>
+
       <!-- Change password -->
       <div class="portal-card">
         <h2>Change password</h2>
@@ -692,10 +708,61 @@
         setFact('fCourse', s.subjectName);
         setFact('fShift', s.shift ? s.shift.charAt(0).toUpperCase() + s.shift.slice(1) + ' shift' : '');
         var label = s.status ? s.status.charAt(0).toUpperCase() + s.status.slice(1) : '-';
+        setIdCardState(s.hasIdCard);
         document.getElementById('fStatus').innerHTML = '<span class="sp-pill sp-pill-' + (s.status || 'pending') + '">' + label + '</span>';
       })
       .catch(function () {});
   }
+
+  // --- Student ID card: upload if none is on file ---
+  function setIdCardState(has) {
+    document.getElementById('idNotice').hidden = !!has;
+    document.getElementById('idCardState').textContent = has
+      ? 'Your ID card is on file. You can replace it below.'
+      : 'No ID card on file yet. Upload a clear photo of the front of your card.';
+  }
+  document.getElementById('idNoticeLink').addEventListener('click', function (e) {
+    e.preventDefault();
+    document.querySelector('.sp-tab[data-tab="account"]').click();
+    document.getElementById('idCardCard').scrollIntoView({ behavior: 'smooth' });
+  });
+  previewFile('idCardFile', 'idCardPreview');
+  document.getElementById('idCardForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var file = document.getElementById('idCardFile').files[0];
+    var btn = document.getElementById('idCardBtn');
+    if (!file) { setStatus('idCardStatus', 'Choose a photo of your student ID card first.', false); return; }
+    btn.disabled = true;
+    btn.textContent = 'Uploading...';
+    compressImage(file, 1100, 0.7)
+      .then(function (dataUrl) {
+        return fetch('/api/auth/idcard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ idCard: dataUrl }),
+        });
+      })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function (res) {
+        if (res.ok) {
+          document.getElementById('idCardForm').reset();
+          document.getElementById('idCardPreview').hidden = true;
+          setStatus('idCardStatus', 'Your ID card has been uploaded. Thank you.', true);
+          setIdCardState(true);
+          return;
+        }
+        setStatus('idCardStatus', res.data.error || 'Could not upload your ID card.', false);
+      })
+      .catch(function (err) {
+        setStatus('idCardStatus', (err && err.message) || 'Could not reach the server. Please try again.', false);
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = 'Upload ID card';
+      });
+  });
 
   // Dashboard tabs: Projects and Account
   document.querySelectorAll('.sp-tab').forEach(function (tab) {
