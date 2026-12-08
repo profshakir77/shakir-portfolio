@@ -22,6 +22,12 @@
   .status-msg { font-size: 13.5px; margin-top: 12px; }
   .status-ok { color: #16a34a; }
   .status-err { color: #ef4444; }
+  .danger-card { border-color: #fecaca; }
+  .danger-toggle { color: #b91c1c; border-color: #fca5a5; }
+  .danger-toggle:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+  .danger-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .danger-submit { background: #b91c1c; color: #fff; }
+  #deleteForm[hidden], #deleteToggle[hidden] { display: none; }
 
   /* Dashboard */
   #dashSection { display: none; }
@@ -96,6 +102,9 @@
           <div class="form-group"><label for="loginPass">Password</label><input type="password" id="loginPass" required autocomplete="current-password"></div>
           <button type="submit" class="form-submit" id="loginBtn">Log in</button>
           <p class="status-msg" id="loginStatus"></p>
+          <div id="loginDeleteWrap" hidden style="margin-top:10px">
+            <button type="button" class="btn btn-ghost danger-toggle" id="loginDeleteBtn">Delete this account</button>
+          </div>
         </form>
       </div>
 
@@ -107,6 +116,23 @@
           <div class="form-group"><label for="regName">Full name</label><input type="text" id="regName" required></div>
           <div class="form-group"><label for="regEmail">Email</label><input type="email" id="regEmail" required autocomplete="email"></div>
           <div class="form-group"><label for="regPass">Password <span style="font-weight:400;color:var(--ink-dim)">(min 8 characters)</span></label><input type="password" id="regPass" required autocomplete="new-password"></div>
+          <div class="form-group"><label for="regStudentId">Student ID</label><input type="text" id="regStudentId" required maxlength="30" placeholder="e.g. 2501380"></div>
+          <div class="form-group"><label for="regSemester">Semester</label>
+            <select id="regSemester" required>
+              <option value="">Select semester</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="regClass">Class</label><input type="text" id="regClass" required maxlength="40" placeholder="e.g. BSCS-3-B"></div>
+          <div class="form-group"><label for="regSection">Section</label><input type="text" id="regSection" required maxlength="20" placeholder="e.g. B"></div>
+          <div class="form-group"><label for="regShift">Shift</label>
+            <select id="regShift" required>
+              <option value="">Select shift</option>
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="regSubject">Subject name</label><input type="text" id="regSubject" required maxlength="100" placeholder="e.g. Data Structures"></div>
           <div class="form-group"><label for="regBio">Short bio <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><textarea id="regBio" placeholder="e.g. CS student at FAST Karachi, interested in web development." style="min-height:80px"></textarea></div>
           <div class="form-group"><label for="regGithub">GitHub URL <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><input type="url" id="regGithub" placeholder="https://github.com/yourname"></div>
           <div class="form-group"><label for="regLinkedin">LinkedIn URL <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><input type="url" id="regLinkedin" placeholder="https://linkedin.com/in/yourname"></div>
@@ -152,6 +178,34 @@
       <div class="portal-card" style="margin-bottom:24px">
         <h2>My Submissions</h2>
         <div id="myProjects"><p style="color:var(--ink-dim);font-size:13.5px">Loading...</p></div>
+      </div>
+
+      <!-- Change password -->
+      <div class="portal-card" style="margin-bottom:24px">
+        <h2>Change password</h2>
+        <p class="hint">Enter your current password, then choose a new one of at least 8 characters.</p>
+        <form id="passwordForm" novalidate>
+          <div class="form-group"><label for="currentPass">Current password</label><input type="password" id="currentPass" required autocomplete="current-password"></div>
+          <div class="form-group"><label for="newPass">New password</label><input type="password" id="newPass" required minlength="8" autocomplete="new-password"></div>
+          <div class="form-group"><label for="confirmNewPass">Confirm new password</label><input type="password" id="confirmNewPass" required minlength="8" autocomplete="new-password"></div>
+          <button type="submit" class="form-submit" id="passwordBtn">Update password</button>
+          <p class="status-msg" id="passwordStatus" role="status"></p>
+        </form>
+      </div>
+
+      <!-- Delete account (two steps: reveal, then confirm with password) -->
+      <div class="portal-card danger-card" style="margin-bottom:24px">
+        <h2>Delete my account</h2>
+        <p class="hint">This permanently removes your login and every project you have submitted. It cannot be undone.</p>
+        <button type="button" class="btn btn-ghost danger-toggle" id="deleteToggle">Delete my account</button>
+        <form id="deleteForm" hidden novalidate>
+          <div class="form-group"><label for="deletePass">Confirm with your password</label><input type="password" id="deletePass" required autocomplete="current-password"></div>
+          <div class="danger-actions">
+            <button type="submit" class="form-submit danger-submit" id="deleteBtn">Permanently delete account</button>
+            <button type="button" class="btn btn-ghost" id="deleteCancel">Keep my account</button>
+          </div>
+          <p class="status-msg" id="deleteStatus" role="status"></p>
+        </form>
       </div>
 
       <button class="btn btn-ghost" id="logoutBtn">Log out</button>
@@ -200,14 +254,59 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value })
     })
-    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d}; }); })
+    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
     .then(function(res) {
       if (res.ok) { setToken(res.d.token); showDashboard(res.d.student); }
-      else { setStatus('loginStatus', res.d.error || 'Login failed.', false); }
+      else {
+        setStatus('loginStatus', res.d.error || 'Login failed.', false);
+        // Pending and rejected accounts can't log in, so offer deletion from here.
+        if (res.status === 403) document.getElementById('loginDeleteWrap').hidden = false;
+      }
     })
     .catch(function(){ setStatus('loginStatus', 'Could not reach the server.', false); })
     .finally(function(){ btn.disabled = false; btn.textContent = 'Log in'; });
   });
+
+  // Delete from the login screen: two clicks (first arms, second confirms).
+  (function () {
+    var delBtn = document.getElementById('loginDeleteBtn');
+    var armed = false;
+    delBtn.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        delBtn.textContent = 'Click again to permanently delete';
+        return;
+      }
+      var email = document.getElementById('loginEmail').value;
+      var password = document.getElementById('loginPass').value;
+      if (!email || !password) {
+        setStatus('loginStatus', 'Enter your email and password above, then click delete again.', false);
+        return;
+      }
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting...';
+      fetch('/api/auth/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,d:d}; }); })
+      .then(function(res) {
+        if (res.ok) {
+          document.getElementById('loginDeleteWrap').hidden = true;
+          document.getElementById('loginForm').reset();
+          setStatus('loginStatus', 'Your account has been deleted.', true);
+          return;
+        }
+        setStatus('loginStatus', res.d.error || 'Could not delete the account.', false);
+        delBtn.disabled = false; armed = false; delBtn.textContent = 'Delete this account';
+      })
+      .catch(function(){
+        setStatus('loginStatus', 'Could not reach the server.', false);
+        delBtn.disabled = false; armed = false; delBtn.textContent = 'Delete this account';
+      });
+    });
+  })();
 
   // --- Register ---
   document.getElementById('registerForm').addEventListener('submit', function(e) {
@@ -224,6 +323,12 @@
         bio: document.getElementById('regBio').value,
         github: document.getElementById('regGithub').value,
         linkedin: document.getElementById('regLinkedin').value,
+        studentId: document.getElementById('regStudentId').value,
+        semester: document.getElementById('regSemester').value,
+        className: document.getElementById('regClass').value,
+        section: document.getElementById('regSection').value,
+        subjectName: document.getElementById('regSubject').value,
+        shift: document.getElementById('regShift').value,
       })
     })
     .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d}; }); })
@@ -347,6 +452,110 @@
   document.getElementById('logoutBtn').addEventListener('click', function() {
     clearToken(); location.reload();
   });
+
+  // --- Change password ---
+  (function () {
+    var form = document.getElementById('passwordForm');
+    var btn = document.getElementById('passwordBtn');
+    var status = document.getElementById('passwordStatus');
+
+    function setPassStatus(ok, msg) {
+      status.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+      status.textContent = msg;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var current = document.getElementById('currentPass').value;
+      var next = document.getElementById('newPass').value;
+      var confirmNext = document.getElementById('confirmNewPass').value;
+      if (!current) { setPassStatus(false, 'Enter your current password.'); return; }
+      if (next.length < 8) { setPassStatus(false, 'New password must be at least 8 characters.'); return; }
+      if (next !== confirmNext) { setPassStatus(false, 'The new passwords do not match.'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      fetch('/api/auth/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ currentPassword: current, newPassword: next }),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (res) {
+          if (res.ok) {
+            form.reset();
+            setPassStatus(true, 'Your password has been updated.');
+            return;
+          }
+          setPassStatus(false, res.data.error || 'Could not update your password.');
+        })
+        .catch(function () { setPassStatus(false, 'Could not reach the server. Please try again.'); })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = 'Update password';
+        });
+    });
+  })();
+
+  // --- Delete account ---
+  // The password is re-checked on the server, so a leftover session token alone can't delete the account.
+  (function () {
+    var toggle = document.getElementById('deleteToggle');
+    var form = document.getElementById('deleteForm');
+    var pass = document.getElementById('deletePass');
+    var btn = document.getElementById('deleteBtn');
+    var status = document.getElementById('deleteStatus');
+
+    function setDeleteStatus(ok, msg) {
+      status.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+      status.textContent = msg;
+    }
+
+    toggle.addEventListener('click', function () {
+      form.hidden = false;
+      toggle.hidden = true;
+      pass.focus();
+    });
+
+    document.getElementById('deleteCancel').addEventListener('click', function () {
+      form.hidden = true;
+      toggle.hidden = false;
+      pass.value = '';
+      status.textContent = '';
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!pass.value) { setDeleteStatus(false, 'Enter your password to confirm.'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      fetch('/api/auth/me', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ password: pass.value }),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (res) {
+          if (res.ok) {
+            clearToken();
+            setDeleteStatus(true, 'Your account has been deleted. Goodbye.');
+            setTimeout(function () { location.reload(); }, 1500);
+            return;
+          }
+          setDeleteStatus(false, res.data.error || 'Could not delete your account.');
+          btn.disabled = false;
+          btn.textContent = 'Permanently delete account';
+        })
+        .catch(function () {
+          setDeleteStatus(false, 'Could not reach the server. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Permanently delete account';
+        });
+    });
+  })();
 
   // Auto-login if token is present
   if (getToken()) {

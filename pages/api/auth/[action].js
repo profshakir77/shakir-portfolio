@@ -4,10 +4,11 @@
 //   GET  /api/auth/me        -> return current student from JWT
 import { readJsonBody, kvRequest, isValidEmail, setCors } from '../../../lib/_util';
 import { verifyPassword, signJWT, hashPassword, verifyJWT, getTokenFromReq } from '../../../lib/_auth';
+import { deleteStudentAccount } from '../../../lib/_accounts';
 
 export default async function handler(req, res) {
   setCors(res);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Password');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
@@ -24,8 +25,20 @@ export default async function handler(req, res) {
     const bio = (body.bio || '').trim().slice(0, 400);
     const github = (body.github || '').trim().slice(0, 200);
     const linkedin = (body.linkedin || '').trim().slice(0, 200);
+    const studentId = String(body.studentId || '').trim().slice(0, 30);
+    const semester = String(body.semester || '').trim();
+    const className = String(body.className || '').trim().slice(0, 40);
+    const section = String(body.section || '').trim().slice(0, 20);
+    const subjectName = String(body.subjectName || '').trim().slice(0, 100);
 
     if (!name || name.length < 2) return res.status(400).json({ error: 'Name is required (min 2 chars).' });
+    if (!studentId) return res.status(400).json({ error: 'Student ID is required.' });
+    if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Choose a semester from 1 to 8.' });
+    if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-3-B).' });
+    if (!section) return res.status(400).json({ error: 'Section is required.' });
+    if (!subjectName) return res.status(400).json({ error: 'Subject name is required.' });
+    const shift = String(body.shift || '').trim().toLowerCase();
+    if (!['morning', 'evening'].includes(shift)) return res.status(400).json({ error: 'Choose morning or evening shift.' });
     if (!isValidEmail(email)) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
 
@@ -39,6 +52,8 @@ export default async function handler(req, res) {
     await kvRequest(['HSET', `student:${id}`,
       'id', id, 'name', name, 'email', email, 'passwordHash', passwordHash,
       'bio', bio, 'github', github, 'linkedin', linkedin,
+      'studentId', studentId, 'semester', semester, 'className', className,
+      'section', section, 'subjectName', subjectName, 'shift', shift,
       'status', 'pending', 'createdAt', String(createdAt),
     ]);
     await kvRequest(['SET', `student:email:${email}`, id]);
@@ -85,9 +100,7 @@ export default async function handler(req, res) {
   }
 
   // ── me ────────────────────────────────────────────────────────────────────
-  if (action === 'me') {
-    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-
+  if (action === 'me' && req.method === 'GET') {
     const token = getTokenFromReq(req);
     const payload = verifyJWT(token);
     if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
@@ -103,5 +116,82 @@ export default async function handler(req, res) {
     });
   }
 
+  // ── delete my account ─────────────────────────────────────────────────────
+  // A student removes their own account. The current password is required so
+  // a stolen session token alone cannot delete the account.
+  if (action === 'me' && req.method === 'DELETE') {
+    const payload = verifyJWT(getTokenFromReq(req));
+    if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
+
+    const body = await readJsonBody(req);
+    const password = body.password || '';
+    if (!password) return res.status(400).json({ error: 'Enter your password to confirm.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${payload.id}`, 'passwordHash']).catch(() => null);
+    if (!storedHash) return res.status(404).json({ error: 'Account not found.' });
+    if (!verifyPassword(password, storedHash)) return res.status(401).json({ error: 'That password is not correct.' });
+
+    try {
+      await deleteStudentAccount(payload.id);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not delete your account right now. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your account and its projects have been deleted.' });
+  }
+
+  // ── change password ───────────────────────────────────────────────────────
+  // A logged-in student changes their own password. The current password is
+  // required, so a leftover session token alone cannot change it.
+  if (action === 'password') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const payload = verifyJWT(getTokenFromReq(req));
+    if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
+
+    const body = await readJsonBody(req);
+    const currentPassword = body.currentPassword || '';
+    const newPassword = body.newPassword || '';
+    if (!currentPassword) return res.status(400).json({ error: 'Enter your current password.' });
+    if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    if (newPassword === currentPassword) return res.status(400).json({ error: 'Choose a password different from your current one.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${payload.id}`, 'passwordHash']).catch(() => null);
+    if (!storedHash) return res.status(404).json({ error: 'Account not found.' });
+    if (!verifyPassword(currentPassword, storedHash)) return res.status(401).json({ error: 'Your current password is not correct.' });
+
+    try {
+      await kvRequest(['HSET', `student:${payload.id}`, 'passwordHash', hashPassword(newPassword)]);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not update your password. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your password has been updated.' });
+  }
+
+  // ── delete account from the login screen ─────────────────────────────────
+  // Used by students who cannot log in (pending or rejected). Email and password
+  // are both required; the password is checked here regardless of status.
+  if (action === 'delete-account') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const body = await readJsonBody(req);
+    const email = (body.email || '').trim().toLowerCase();
+    const password = body.password || '';
+    if (!email || !password) return res.status(400).json({ error: 'Enter your email and password to delete the account.' });
+
+    const studentId = await kvRequest(['GET', `student:email:${email}`]).catch(() => null);
+    if (!studentId) return res.status(401).json({ error: 'Invalid email or password.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${studentId}`, 'passwordHash']).catch(() => null);
+    if (!storedHash || !verifyPassword(password, storedHash)) return res.status(401).json({ error: 'Invalid email or password.' });
+
+    try {
+      await deleteStudentAccount(studentId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not delete your account right now. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your account and its projects have been deleted.' });
+  }
+
+  if (action === 'me') return res.status(405).json({ error: 'Method not allowed' });
   return res.status(404).json({ error: 'Not found.' });
 }

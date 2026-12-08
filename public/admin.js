@@ -1,20 +1,33 @@
 (function () {
   var STORAGE_KEY = 'admin_password';
 
+  function $(id) { return document.getElementById(id); }
+
   function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, function (c) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
+  // Only http(s) links are rendered as anchors, so admin lists never link to javascript: or data: URLs.
+  function safeUrl(u) {
+    return /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+  }
+
+  function fmtDate(v) {
+    var d = new Date(Number(v));
+    return isNaN(d.getTime()) ? 'n/a' : d.toLocaleDateString();
+  }
+
+  // ---- Password (kept for this tab only) --------------------------------
   function getPassword() {
-    try { return sessionStorage.getItem(STORAGE_KEY) || ''; } catch { return ''; }
+    try { return sessionStorage.getItem(STORAGE_KEY) || ''; } catch (e) { return ''; }
   }
   function setPassword(pw) {
-    try { sessionStorage.setItem(STORAGE_KEY, pw); } catch { /* ignore */ }
+    try { sessionStorage.setItem(STORAGE_KEY, pw); } catch (e) { /* ignore */ }
   }
   function clearPassword() {
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
   }
 
   function authedFetch(url, opts) {
@@ -23,13 +36,97 @@
     return fetch(url, opts);
   }
 
-  var loginGate = document.getElementById('loginGate');
-  var dashboard = document.getElementById('dashboard');
-  var loginStatus = document.getElementById('loginStatus');
+  // Resolves to { ok, status, data } and never rejects on a bad JSON body.
+  function fetchJson(url, opts) {
+    return authedFetch(url, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+
+  // ---- Feedback helpers ---------------------------------------------------
+  function toast(message, isError) {
+    var box = $('toasts');
+    if (!box) return;
+    var el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' err' : '');
+    el.textContent = message;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, isError ? 6000 : 3500);
+  }
+
+  function setBusy(btn, busy) {
+    if (btn) btn.disabled = !!busy;
+  }
+
+  function showListError(listEl, message, retry) {
+    listEl.innerHTML = '<p class="empty-note">' + escapeHtml(message) + ' <button type="button" class="btn-quiet" data-retry>Try again</button></p>';
+    var b = listEl.querySelector('[data-retry]');
+    if (b) b.addEventListener('click', retry);
+  }
+
+  function setCount(id, n) {
+    var el = $(id);
+    if (el) el.textContent = String(n);
+  }
+
+  // ---- Overview strip -------------------------------------------------------
+  var stats = { posts: 0, leads: 0, pendingStudents: 0, pendingProjects: 0, pendingReviews: 0 };
+
+  function renderStats() {
+    setCount('statPosts', stats.posts);
+    setCount('statLeads', stats.leads);
+    setCount('statStudents', stats.pendingStudents);
+    setCount('statProjects', stats.pendingProjects);
+    setCount('statReviews', stats.pendingReviews);
+    document.querySelectorAll('.stat[data-key]').forEach(function (el) {
+      el.classList.toggle('attn', stats[el.dataset.key] > 0);
+    });
+    var waiting = stats.pendingStudents + stats.pendingProjects + stats.pendingReviews;
+    var summary = $('statsSummary');
+    if (!summary) return;
+    summary.classList.toggle('waiting', waiting > 0);
+    summary.textContent = waiting
+      ? waiting + ' item' + (waiting === 1 ? '' : 's') + ' waiting for your approval.'
+      : 'All caught up. Nothing is waiting for approval.';
+  }
+
+  function countPending(list) {
+    return list.filter(function (x) { return (x.status || 'pending') === 'pending'; }).length;
+  }
+
+  // Styled confirm dialog. Falls back to window.confirm where <dialog> is missing.
+  var dialog = $('confirmDialog');
+  function confirmAction(opts) {
+    return new Promise(function (resolve) {
+      if (!dialog || typeof dialog.showModal !== 'function') {
+        resolve(window.confirm(opts.message));
+        return;
+      }
+      $('confirmTitle').textContent = opts.title || 'Are you sure?';
+      $('confirmMessage').textContent = opts.message || '';
+      var ok = $('confirmOk');
+      ok.textContent = opts.confirmText || 'Confirm';
+      ok.classList.toggle('neutral', !opts.danger);
+      dialog.returnValue = '';
+      dialog.addEventListener('close', function () {
+        resolve(dialog.returnValue === 'ok');
+      }, { once: true });
+      dialog.showModal();
+      $('confirmCancel').focus();
+    });
+  }
+
+  // ---- Login --------------------------------------------------------------
+  var loginGate = $('loginGate');
+  var dashboard = $('dashboard');
+  var loginStatus = $('loginStatus');
 
   function showDashboard() {
     loginGate.style.display = 'none';
     dashboard.classList.add('visible');
+    $('logoutBtn').hidden = false;
     loadPosts();
     loadLeads();
     loadStudents();
@@ -38,8 +135,11 @@
   }
 
   function tryUnlock(pw) {
+    var btn = $('unlockBtn');
     setPassword(pw);
+    loginStatus.style.color = '';
     loginStatus.textContent = 'Checking...';
+    setBusy(btn, true);
     authedFetch('/api/estimate')
       .then(function (res) {
         if (res.status === 401) {
@@ -58,18 +158,19 @@
       .catch(function () {
         loginStatus.style.color = '#ef4444';
         loginStatus.textContent = 'Could not reach the server.';
-      });
+      })
+      .finally(function () { setBusy(btn, false); });
   }
 
-  document.getElementById('unlockBtn').addEventListener('click', function () {
-    var pw = document.getElementById('adminPassword').value;
+  $('unlockBtn').addEventListener('click', function () {
+    var pw = $('adminPassword').value;
     if (!pw) return;
     tryUnlock(pw);
   });
-  document.getElementById('adminPassword').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') document.getElementById('unlockBtn').click();
+  $('adminPassword').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('unlockBtn').click();
   });
-  document.getElementById('logoutBtn').addEventListener('click', function () {
+  $('logoutBtn').addEventListener('click', function () {
     clearPassword();
     location.reload();
   });
@@ -77,10 +178,10 @@
   // If a password is already stashed in this tab's session, skip the gate.
   if (getPassword()) tryUnlock(getPassword());
 
-  // --- Cover image auto-generation ---------------------------------------
-  var coverInput = document.getElementById('postCoverInput');
-  var coverPreview = document.getElementById('postCoverPreview');
-  var _autoGenCover = ''; // track the last auto-generated URL so manual edits aren't overwritten
+  // ---- Cover image auto-generation ---------------------------------------
+  var coverInput = $('postCoverInput');
+  var coverPreview = $('postCoverPreview');
+  var _autoGenCover = ''; // last auto-generated URL, so manual edits are never overwritten
 
   function buildCoverUrl(title, category, slug) {
     if (!title) return '';
@@ -90,21 +191,19 @@
 
   function updateCoverPreview() {
     var url = coverInput.value.trim();
-    if (coverPreview) {
-      if (url) {
-        coverPreview.src = url;
-        coverPreview.hidden = false;
-      } else {
-        coverPreview.hidden = true;
-      }
+    if (!coverPreview) return;
+    if (url) {
+      coverPreview.src = url;
+      coverPreview.hidden = false;
+    } else {
+      coverPreview.hidden = true;
     }
   }
 
   function syncCover() {
-    var title = (document.getElementById('postTitleInput').value || '').trim();
-    var category = (document.getElementById('postCategoryInput').value || '').trim();
+    var title = ($('postTitleInput').value || '').trim();
+    var category = ($('postCategoryInput').value || '').trim();
     var current = coverInput.value.trim();
-    // Only auto-fill if the field is empty or still holds our last generated URL
     if (!current || current === _autoGenCover) {
       _autoGenCover = buildCoverUrl(title, category, '');
       coverInput.value = _autoGenCover;
@@ -112,21 +211,21 @@
     }
   }
 
-  document.getElementById('postTitleInput').addEventListener('input', syncCover);
-  document.getElementById('postCategoryInput').addEventListener('input', syncCover);
+  $('postTitleInput').addEventListener('input', syncCover);
+  $('postCategoryInput').addEventListener('input', syncCover);
   coverInput.addEventListener('input', updateCoverPreview);
 
-  // --- New post form -----------------------------------------------------
-  document.getElementById('newPostForm').addEventListener('submit', function (e) {
+  // ---- New post form -------------------------------------------------------
+  $('newPostForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var statusEl = document.getElementById('postStatus');
-    var btn = document.getElementById('postSubmitBtn');
+    var statusEl = $('postStatus');
+    var btn = $('postSubmitBtn');
     var payload = {
-      title: document.getElementById('postTitleInput').value.trim(),
-      category: document.getElementById('postCategoryInput').value.trim() || 'General',
-      excerpt: document.getElementById('postExcerptInput').value.trim(),
-      coverImage: document.getElementById('postCoverInput').value.trim(),
-      content: document.getElementById('postContentInput').value.trim(),
+      title: $('postTitleInput').value.trim(),
+      category: $('postCategoryInput').value.trim() || 'General',
+      excerpt: $('postExcerptInput').value.trim(),
+      coverImage: $('postCoverInput').value.trim(),
+      content: $('postContentInput').value.trim(),
     };
     if (!payload.title || !payload.content) {
       statusEl.style.color = '#ef4444';
@@ -135,17 +234,17 @@
     }
     btn.disabled = true;
     btn.textContent = 'Publishing...';
-    authedFetch('/api/posts', {
+    fetchJson('/api/posts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-      .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
       .then(function (result) {
         if (result.ok) {
           statusEl.style.color = 'var(--brass)';
           statusEl.textContent = 'Published: ' + result.data.post.title;
-          document.getElementById('newPostForm').reset();
+          toast('Post published.');
+          $('newPostForm').reset();
           _autoGenCover = '';
           if (coverPreview) coverPreview.hidden = true;
           loadPosts();
@@ -164,150 +263,461 @@
       });
   });
 
-  // --- Posts list ----------------------------------------------------------
+  // ---- Posts list ----------------------------------------------------------
+  var postsListEl = $('postsList');
+
   function loadPosts() {
-    var listEl = document.getElementById('postsList');
-    fetch('/api/posts')
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        var posts = data.posts || [];
+    fetchJson('/api/posts')
+      .then(function (r) {
+        if (!r.ok) throw new Error('posts');
+        var posts = r.data.posts || [];
+        setCount('postCount', posts.length);
+        stats.posts = posts.length;
+        renderStats();
         if (!posts.length) {
-          listEl.innerHTML = '<p class="empty-note">No posts published through this panel yet.</p>';
+          postsListEl.innerHTML = '<p class="empty-note">No posts published through this panel yet.</p>';
           return;
         }
-        listEl.innerHTML = posts.map(function (p) {
+        postsListEl.innerHTML = posts.map(function (p) {
           return (
-            '<div class="post-item" data-slug="' + escapeHtml(p.slug) + '">' +
-              '<div><h4>' + escapeHtml(p.title) + '</h4><p>' + escapeHtml(p.category) + ' &middot; ' + new Date(p.createdAt).toLocaleDateString() + '</p></div>' +
-              '<button type="button" class="del-btn" data-slug="' + escapeHtml(p.slug) + '">Delete</button>' +
+            '<div class="item">' +
+              '<div class="item-main"><h4>' + escapeHtml(p.title) + '</h4><p>' + escapeHtml(p.category) + ' &middot; ' + fmtDate(p.createdAt) + '</p></div>' +
+              '<div class="item-actions"><button type="button" class="act act-danger" data-act="delete-post" data-slug="' + escapeHtml(p.slug) + '" data-title="' + escapeHtml(p.title) + '">Delete</button></div>' +
             '</div>'
           );
         }).join('');
-        listEl.querySelectorAll('.del-btn').forEach(function (btn) {
-          btn.addEventListener('click', function () { deletePost(btn.dataset.slug); });
-        });
       })
-      .catch(function () {
-        listEl.innerHTML = '<p class="empty-note">Could not load posts.</p>';
-      });
+      .catch(function () { showListError(postsListEl, 'Could not load posts.', loadPosts); });
   }
 
-  function deletePost(slug) {
-    if (!confirm('Delete this post permanently?')) return;
-    authedFetch('/api/posts/' + encodeURIComponent(slug), { method: 'DELETE' })
-      .then(function (res) { if (res.ok) loadPosts(); else alert('Could not delete that post.'); })
-      .catch(function () { alert('Could not reach the server.'); });
+  postsListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act="delete-post"]');
+    if (!btn) return;
+    confirmAction({
+      title: 'Delete this post?',
+      message: '"' + btn.dataset.title + '" will be removed permanently. This cannot be undone.',
+      confirmText: 'Delete post',
+      danger: true,
+    }).then(function (ok) {
+      if (!ok) return;
+      setBusy(btn, true);
+      authedFetch('/api/posts/' + encodeURIComponent(btn.dataset.slug), { method: 'DELETE' })
+        .then(function (res) {
+          if (res.ok) { toast('Post deleted.'); loadPosts(); return; }
+          setBusy(btn, false);
+          toast('Could not delete that post.', true);
+        })
+        .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+    });
+  });
+
+  // ---- Estimate requests --------------------------------------------------
+  var leadsListEl = $('leadsList');
+
+  function loadLeads() {
+    fetchJson('/api/estimate')
+      .then(function (r) {
+        if (!r.ok) throw new Error('leads');
+        var leads = r.data.estimates || [];
+        setCount('leadCount', leads.length);
+        stats.leads = leads.length;
+        renderStats();
+        if (!leads.length) {
+          leadsListEl.innerHTML = '<p class="empty-note">No estimate requests yet.</p>';
+          return;
+        }
+        leadsListEl.innerHTML = leads.map(function (l) {
+          var range = (l.estimateLow && l.estimateHigh) ? ('$' + l.estimateLow + '-$' + l.estimateHigh) : 'n/a';
+          var who = l.name || l.email || 'Anonymous';
+          return (
+            '<div class="item">' +
+              '<div class="item-main"><h4>' + escapeHtml(who) + '</h4>' +
+              '<p>' + escapeHtml(l.projectType) + ' &middot; ' + escapeHtml(l.pages || '?') + ' pages &middot; ' + escapeHtml(range) + '</p>' +
+              (l.addons && l.addons.length ? '<p class="item-note">Add-ons: ' + escapeHtml(l.addons.join(', ')) + '</p>' : '') +
+              (l.email ? '<p>' + escapeHtml(l.email) + '</p>' : '') +
+              '</div>' +
+              '<div class="item-side"><p class="item-note">' + fmtDate(l.createdAt) + '</p></div>' +
+            '</div>'
+          );
+        }).join('');
+      })
+      .catch(function () { showListError(leadsListEl, 'Could not load estimate requests.', loadLeads); });
   }
 
-  // --- Students list ---------------------------------------------------
+  // ---- Student accounts ---------------------------------------------------
+  var studentsListEl = $('studentsList');
+  var students = [];
+  var studentFilter = 'all';
+  var studentQuery = '';
+  var studentSemester = '';
+  var studentSection = '';
+  var studentClass = '';
+  var studentShift = '';
+
+  function capitalise(s) {
+    s = String(s || '');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  // Students sort by semester, then section, then roll number (numeric-aware).
+  function compareRoll(a, b) {
+    var sa = Number(a.semester) || 99, sb = Number(b.semester) || 99;
+    if (sa !== sb) return sa - sb;
+    var ca = String(a.section || 'zz'), cb = String(b.section || 'zz');
+    if (ca !== cb) return ca.localeCompare(cb, undefined, { numeric: true });
+    return String(a.studentId || 'zz').localeCompare(String(b.studentId || 'zz'), undefined, { numeric: true });
+  }
+
+  function groupLabel(s) {
+    var cls = s.className || 'No class';
+    var sem = s.semester ? 'Semester ' + s.semester : 'No semester';
+    var sec = s.section ? 'Section ' + s.section : 'No section';
+    var shift = s.shift ? capitalise(s.shift) + ' shift' : 'No shift';
+    return [cls, sem, sec, shift].join(' / ');
+  }
+
+  // Fill the semester and section dropdowns from the values actually present.
+  function populateStudentFilters() {
+    var sems = {}, secs = {};
+    students.forEach(function (s) {
+      if (s.semester) sems[s.semester] = true;
+      if (s.section) secs[s.section] = true;
+    });
+    var clsSel = $('studentClass'), keepCls = studentClass;
+    var clss = {};
+    students.forEach(function (s) { if (s.className) clss[s.className] = true; });
+    clsSel.innerHTML = '<option value="">All classes</option>' + Object.keys(clss).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); })
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
+    clsSel.value = keepCls;
+
+    var semSel = $('studentSemester'), secSel = $('studentSection');
+    var keepSem = studentSemester, keepSec = studentSection;
+    semSel.innerHTML = '<option value="">All semesters</option>' + Object.keys(sems).sort(function (a, b) { return a - b; })
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">Semester ' + escapeHtml(v) + '</option>'; }).join('');
+    secSel.innerHTML = '<option value="">All sections</option>' + Object.keys(secs).sort()
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">Section ' + escapeHtml(v) + '</option>'; }).join('');
+    semSel.value = keepSem;
+    secSel.value = keepSec;
+  }
+
+  function updateStudentCounts() {
+    var counts = { all: students.length, pending: 0, approved: 0, rejected: 0 };
+    students.forEach(function (s) { if (counts[s.status] !== undefined) counts[s.status]++; });
+    document.querySelectorAll('#studentFilters [data-count]').forEach(function (el) {
+      el.textContent = String(counts[el.dataset.count] || 0);
+    });
+    setCount('studentCount', students.length);
+    stats.pendingStudents = counts.pending;
+    renderStats();
+  }
+
+  function renderStudents() {
+    var q = studentQuery.trim().toLowerCase();
+    if (!students.length) {
+      studentsListEl.innerHTML = '<p class="empty-note">No student registrations yet.</p>';
+      return;
+    }
+    var list = students.filter(function (s) {
+      if (studentClass && s.className !== studentClass) return false;
+      if (studentShift && s.shift !== studentShift) return false;
+      if (studentSemester && String(s.semester) !== studentSemester) return false;
+      if (studentSection && String(s.section) !== studentSection) return false;
+      if (studentFilter !== 'all' && s.status !== studentFilter) return false;
+      if (!q) return true;
+      return (String(s.name || '') + ' ' + String(s.email || '')).toLowerCase().indexOf(q) !== -1;
+    });
+    if (!list.length) {
+      studentsListEl.innerHTML = '<p class="empty-note">No accounts match this view.</p>';
+      return;
+    }
+    list.sort(compareRoll);
+    var rowHtml = function (s) {
+      var id = escapeHtml(s.id);
+      var email = escapeHtml(s.email);
+      var gh = safeUrl(s.github);
+      var meta = email + (gh ? ' &middot; <a href="' + escapeHtml(gh) + '" target="_blank" rel="noopener">GitHub</a>' : '');
+      var actions = '';
+      if (s.status !== 'approved') actions += '<button type="button" class="act act-approve" data-act="approve" data-id="' + id + '">Approve</button>';
+      if (s.status !== 'rejected') actions += '<button type="button" class="act act-reject" data-act="reject" data-id="' + id + '">' + (s.status === 'approved' ? 'Revoke' : 'Reject') + '</button>';
+      actions += '<button type="button" class="act act-danger" data-act="delete-student" data-id="' + id + '" data-name="' + escapeHtml(s.name) + '" data-email="' + email + '">Delete</button>';
+      return (
+        '<div class="item">' +
+          '<div class="item-main">' +
+            '<h4>' + escapeHtml(s.name) + '</h4>' +
+            '<p>' + meta + (s.createdAt ? ' &middot; joined ' + fmtDate(s.createdAt) : '') + '</p>' +
+            (function () {
+              var academic = [
+                s.studentId ? 'Roll no. ' + s.studentId : '',
+                s.semester ? 'Semester ' + s.semester : '',
+                s.className || '',
+                s.shift ? capitalise(s.shift) + ' shift' : '',
+                s.section ? 'Section ' + s.section : '',
+                s.subjectName ? 'Subject: ' + s.subjectName : '',
+              ].filter(Boolean);
+              return academic.length ? '<p class="item-note" style="margin-top:4px">' + escapeHtml(academic.join(' / ')) + '</p>' : '';
+            })() +
+            (s.bio ? '<p class="item-note" style="margin-top:6px">' + escapeHtml(s.bio) + '</p>' : '') +
+          '</div>' +
+          '<div class="item-side">' +
+            '<span class="pill pill-' + escapeHtml(s.status) + '">' + escapeHtml(s.status) + '</span>' +
+            '<div class="item-actions">' + actions + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    };
+
+    // Group rows under a heading per semester and section, each with its count.
+    var counts = {};
+    list.forEach(function (s) { var g = groupLabel(s); counts[g] = (counts[g] || 0) + 1; });
+    var html = '', lastGroup = null;
+    list.forEach(function (s) {
+      var g = groupLabel(s);
+      if (g !== lastGroup) {
+        html += '<div class="group-head"><span>' + escapeHtml(g) + '</span><span class="count">' + counts[g] + '</span></div>';
+        lastGroup = g;
+      }
+      html += rowHtml(s);
+    });
+    studentsListEl.innerHTML = html;
+  }
+
   function loadStudents() {
-    var listEl = document.getElementById('studentsList');
-    if (!listEl) return;
-    authedFetch('/api/students')
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        var students = data.students || [];
-        if (!students.length) { listEl.innerHTML = '<p class="empty-note">No student registrations yet.</p>'; return; }
-        listEl.innerHTML = students.map(function (s) {
-          var col = s.status === 'approved' ? '#16a34a' : s.status === 'rejected' ? '#ef4444' : '#92400e';
-          var approveBtn = '<button class="del-btn" style="border-color:#16a34a;color:#16a34a" data-id="' + escapeHtml(s.id) + '" data-action="approve">Approve</button>';
-          var rejectBtn = '<button class="del-btn" data-id="' + escapeHtml(s.id) + '" data-action="reject">Reject</button>';
-          var actions = s.status === 'pending' ? approveBtn + ' ' + rejectBtn : s.status === 'approved' ? rejectBtn : approveBtn;
-          return '<div class="lead-item"><div><h4>' + escapeHtml(s.name) + '</h4><p>' + escapeHtml(s.email) + (s.github ? ' &middot; <a href="' + escapeHtml(s.github) + '" target="_blank" rel="noopener" style="color:var(--brass)">GitHub</a>' : '') + '</p>' + (s.bio ? '<p>' + escapeHtml(s.bio) + '</p>' : '') + '</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;white-space:nowrap"><span style="font-size:12px;font-family:\'JetBrains Mono\',monospace;color:' + col + '">' + escapeHtml(s.status) + '</span><div style="display:flex;gap:6px">' + actions + '</div></div></div>';
-        }).join('');
-        listEl.querySelectorAll('button[data-action]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            authedFetch('/api/students/' + encodeURIComponent(btn.dataset.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: btn.dataset.action }) })
-              .then(function (res) { if (res.ok) loadStudents(); else alert('Could not update student.'); });
-          });
-        });
+    fetchJson('/api/students')
+      .then(function (r) {
+        if (!r.ok) throw new Error('students');
+        students = r.data.students || [];
+        updateStudentCounts();
+        populateStudentFilters();
+        renderStudents();
       })
-      .catch(function () { listEl.innerHTML = '<p class="empty-note">Could not load students.</p>'; });
+      .catch(function () { showListError(studentsListEl, 'Could not load student accounts.', loadStudents); });
   }
 
-  // --- Admin projects list ---------------------------------------------
+  $('studentFilters').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    studentFilter = btn.dataset.filter;
+    document.querySelectorAll('#studentFilters button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
+    renderStudents();
+  });
+
+  $('studentClass').addEventListener('change', function (e) {
+    studentClass = e.target.value;
+    renderStudents();
+  });
+  $('studentShift').addEventListener('change', function (e) {
+    studentShift = e.target.value;
+    renderStudents();
+  });
+  $('studentSemester').addEventListener('change', function (e) {
+    studentSemester = e.target.value;
+    renderStudents();
+  });
+  $('studentSection').addEventListener('change', function (e) {
+    studentSection = e.target.value;
+    renderStudents();
+  });
+
+  $('studentSearch').addEventListener('input', function (e) {
+    studentQuery = e.target.value;
+    renderStudents();
+  });
+
+  function updateStudent(btn, action) {
+    setBusy(btn, true);
+    authedFetch('/api/students/' + encodeURIComponent(btn.dataset.id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action }),
+    })
+      .then(function (res) {
+        if (res.ok) {
+          toast(action === 'approve' ? 'Account approved.' : 'Account updated.');
+          loadStudents();
+          return;
+        }
+        setBusy(btn, false);
+        toast('Could not update that account.', true);
+      })
+      .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+  }
+
+  function deleteStudent(btn) {
+    confirmAction({
+      title: 'Delete ' + btn.dataset.name + '?',
+      message: 'This permanently deletes the account for ' + btn.dataset.email + '. They will not be able to log in, and every project they submitted will be removed. This cannot be undone.',
+      confirmText: 'Delete account',
+      danger: true,
+    }).then(function (ok) {
+      if (!ok) return;
+      setBusy(btn, true);
+      authedFetch('/api/students/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' })
+        .then(function (res) {
+          if (res.ok) {
+            toast('Account deleted.');
+            loadStudents();
+            loadAdminProjects();
+            return;
+          }
+          setBusy(btn, false);
+          if (res.status === 404) {
+            toast('That account no longer exists.', true);
+            loadStudents();
+          } else {
+            toast('Could not delete that account.', true);
+          }
+        })
+        .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+    });
+  }
+
+  studentsListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    if (btn.dataset.act === 'delete-student') deleteStudent(btn);
+    else if (btn.dataset.act === 'approve' || btn.dataset.act === 'reject') updateStudent(btn, btn.dataset.act);
+  });
+
+  // ---- Student projects ---------------------------------------------------
+  var projectsListEl = $('adminProjectsList');
+
   function loadAdminProjects() {
-    var listEl = document.getElementById('adminProjectsList');
-    if (!listEl) return;
-    authedFetch('/api/projects?admin=1')
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        var projects = data.projects || [];
-        if (!projects.length) { listEl.innerHTML = '<p class="empty-note">No projects submitted yet.</p>'; return; }
-        listEl.innerHTML = projects.map(function (p) {
-          return '<div class="lead-item"><div><h4>' + escapeHtml(p.title) + '</h4><p>by ' + escapeHtml(p.studentName) + (p.githubUrl ? ' &middot; <a href="' + escapeHtml(p.githubUrl) + '" target="_blank" rel="noopener" style="color:var(--brass)">GitHub</a>' : '') + '</p><p>' + escapeHtml((p.tech || []).join(', ')) + '</p></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="del-btn" style="border-color:#16a34a;color:#16a34a" data-id="' + escapeHtml(p.id) + '" data-action="approve">Approve</button><button class="del-btn" data-id="' + escapeHtml(p.id) + '" data-action="reject">Reject</button></div></div>';
+    fetchJson('/api/projects?admin=1')
+      .then(function (r) {
+        if (!r.ok) throw new Error('projects');
+        var projects = r.data.projects || [];
+        setCount('projectCount', projects.length);
+        stats.pendingProjects = countPending(projects);
+        renderStats();
+        if (!projects.length) {
+          projectsListEl.innerHTML = '<p class="empty-note">No projects submitted yet.</p>';
+          return;
+        }
+        projectsListEl.innerHTML = projects.map(function (p) {
+          var id = escapeHtml(p.id);
+          var gh = safeUrl(p.githubUrl);
+          var status = p.status || 'pending';
+          var actions = '';
+          if (status !== 'approved') actions += '<button type="button" class="act act-approve" data-act="approve-project" data-id="' + id + '">Approve</button>';
+          if (status !== 'rejected') actions += '<button type="button" class="act act-reject" data-act="reject-project" data-id="' + id + '">' + (status === 'approved' ? 'Hide' : 'Reject') + '</button>';
+          return (
+            '<div class="item">' +
+              '<div class="item-main">' +
+                '<h4>' + escapeHtml(p.title) + '</h4>' +
+                '<p>by ' + escapeHtml(p.studentName) + (gh ? ' &middot; <a href="' + escapeHtml(gh) + '" target="_blank" rel="noopener" style="color:var(--brass)">GitHub</a>' : '') + '</p>' +
+                '<p class="item-note">' + escapeHtml((p.tech || []).join(', ')) + '</p>' +
+              '</div>' +
+              '<div class="item-side">' +
+                '<span class="pill pill-' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
+                '<div class="item-actions">' + actions + '</div>' +
+              '</div>' +
+            '</div>'
+          );
         }).join('');
-        listEl.querySelectorAll('button[data-action]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            authedFetch('/api/projects/' + encodeURIComponent(btn.dataset.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: btn.dataset.action }) })
-              .then(function (res) { if (res.ok) loadAdminProjects(); else alert('Could not update project.'); });
-          });
-        });
       })
-      .catch(function () { listEl.innerHTML = '<p class="empty-note">Could not load projects.</p>'; });
+      .catch(function () { showListError(projectsListEl, 'Could not load projects.', loadAdminProjects); });
   }
 
-  // --- Reviews list ----------------------------------------------------
+  projectsListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var action = btn.dataset.act === 'approve-project' ? 'approve' : 'reject';
+    setBusy(btn, true);
+    authedFetch('/api/projects/' + encodeURIComponent(btn.dataset.id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action }),
+    })
+      .then(function (res) {
+        if (res.ok) { loadAdminProjects(); return; }
+        setBusy(btn, false);
+        toast('Could not update project.', true);
+      })
+      .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+  });
+
+  // ---- Reviews ------------------------------------------------------------
+  var reviewsListEl = $('reviewsList');
+
   function loadReviews() {
-    var listEl = document.getElementById('reviewsList');
-    if (!listEl) return;
     authedFetch('/api/reviews?admin=1')
       .then(function (res) { return res.json(); })
       .then(function (data) {
         var reviews = data.reviews || [];
-        if (!reviews.length) { listEl.innerHTML = '<p class="empty-note">No reviews yet.</p>'; return; }
-        listEl.innerHTML = reviews.map(function (r) {
-          var stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
-          var img = r.photo && /^data:image\/(jpeg|png|webp);base64,/.test(r.photo) ? '<img src="' + r.photo + '" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:50%;object-fit:cover;float:left;margin-right:12px">' : '';
-          var proj = r.project ? '<p style="font-size:13px"><a href="' + escapeHtml(r.project) + '" target="_blank" rel="noopener nofollow">' + escapeHtml(r.project) + '</a></p>' : '';
-          return '<div class="lead-item"><div>' + img + '<h4>' + escapeHtml(r.name) + (r.role ? ' <span style="font-weight:400;font-size:13px;color:var(--paper-dim)">— ' + escapeHtml(r.role) + '</span>' : '') + '</h4><p style="color:#f59e0b">' + stars + '</p><p>' + escapeHtml(r.content) + '</p>' + proj + '</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;white-space:nowrap"><p style="font-size:12px;color:var(--paper-dim)">' + new Date(r.createdAt).toLocaleDateString() + '</p><span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px;' + (r.status === 'approved' ? 'background:#dcfce7;color:#15803d' : r.status === 'rejected' ? 'background:#fee2e2;color:#b91c1c' : 'background:#fef3c7;color:#92400e') + '">' + escapeHtml(r.status === 'approved' ? 'Live' : r.status === 'rejected' ? 'Rejected' : 'Pending') + '</span><div style="display:flex;gap:6px">' + (r.status !== 'approved' ? '<button class="del-btn" style="border-color:#16a34a;color:#16a34a" data-id="' + escapeHtml(r.id) + '" data-action="approve">Approve</button>' : '') + (r.status !== 'rejected' ? '<button class="del-btn" data-id="' + escapeHtml(r.id) + '" data-action="reject">' + (r.status === 'approved' ? 'Hide' : 'Reject') + '</button>' : '') + '<button class="del-btn" style="border-color:#b91c1c;color:#fff;background:#b91c1c" data-id="' + escapeHtml(r.id) + '" data-del="1">Delete</button></div></div></div>';
-        }).join('');
-        listEl.querySelectorAll('button[data-action]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            authedFetch('/api/reviews/' + encodeURIComponent(btn.dataset.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: btn.dataset.action }) })
-              .then(function (res) { if (res.ok) loadReviews(); else alert('Could not update review.'); });
-          });
-        });
-        listEl.querySelectorAll('button[data-del]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            if (!confirm('Delete this review permanently? This cannot be undone.')) return;
-            btn.disabled = true;
-            authedFetch('/api/reviews/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' })
-              .then(function (res) { if (res.ok) loadReviews(); else { btn.disabled = false; alert('Could not delete review.'); } });
-          });
-        });
-      })
-      .catch(function () { listEl.innerHTML = '<p class="empty-note">Could not load reviews.</p>'; });
-  }
-
-  // --- Leads list ------------------------------------------------------
-  function loadLeads() {
-    var listEl = document.getElementById('leadsList');
-    authedFetch('/api/estimate')
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        var leads = data.estimates || [];
-        if (!leads.length) {
-          listEl.innerHTML = '<p class="empty-note">No estimate requests yet.</p>';
-          return;
-        }
-        listEl.innerHTML = leads.map(function (l) {
-          var range = (l.estimateLow && l.estimateHigh) ? ('$' + l.estimateLow + '-$' + l.estimateHigh) : 'n/a';
-          var who = l.name || l.email || 'Anonymous';
+        setCount('reviewCount', reviews.length);
+        stats.pendingReviews = countPending(reviews);
+        renderStats();
+        if (!reviews.length) { reviewsListEl.innerHTML = '<p class="empty-note">No reviews yet.</p>'; return; }
+        reviewsListEl.innerHTML = reviews.map(function (r) {
+          var rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+          var stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+          var photo = r.photo && /^data:image\/(jpeg|png|webp);base64,/.test(r.photo)
+            ? '<img src="' + r.photo + '" alt="" width="44" height="44" style="width:44px;height:44px;border-radius:50%;object-fit:cover;float:left;margin:0 12px 6px 0">'
+            : '';
+          var proj = safeUrl(r.project) ? '<p class="item-note"><a href="' + escapeHtml(r.project) + '" target="_blank" rel="noopener nofollow" style="color:var(--brass)">' + escapeHtml(r.project) + '</a></p>' : '';
+          var status = r.status || 'pending';
+          var label = status === 'approved' ? 'Live' : status === 'rejected' ? 'Rejected' : 'Pending';
+          var pillClass = status === 'approved' ? 'pill-live' : status === 'rejected' ? 'pill-rejected' : 'pill-pending';
+          var id = escapeHtml(r.id);
+          var actions = '';
+          if (status !== 'approved') actions += '<button type="button" class="act act-approve" data-act="approve" data-id="' + id + '">Approve</button>';
+          if (status !== 'rejected') actions += '<button type="button" class="act act-reject" data-act="reject" data-id="' + id + '">' + (status === 'approved' ? 'Hide' : 'Reject') + '</button>';
+          actions += '<button type="button" class="act act-danger" data-act="delete-review" data-id="' + id + '" data-name="' + escapeHtml(r.name) + '">Delete</button>';
           return (
-            '<div class="lead-item">' +
-              '<div><h4>' + escapeHtml(who) + '</h4>' +
-              '<p>' + escapeHtml(l.projectType) + ' &middot; ' + (l.pages || '?') + ' pages &middot; ' + escapeHtml(range) + '</p>' +
-              (l.addons && l.addons.length ? '<p>Add-ons: ' + escapeHtml(l.addons.join(', ')) + '</p>' : '') +
-              (l.email ? '<p>' + escapeHtml(l.email) + '</p>' : '') +
+            '<div class="item">' +
+              '<div class="item-main">' + photo +
+                '<h4>' + escapeHtml(r.name) + (r.role ? ' <span style="font-weight:400;font-size:13px;color:var(--adm-muted)">&middot; ' + escapeHtml(r.role) + '</span>' : '') + '</h4>' +
+                '<p style="color:#f59e0b;letter-spacing:1px">' + stars + '</p>' +
+                '<p style="margin-top:6px">' + escapeHtml(r.content) + '</p>' +
+                proj +
               '</div>' +
-              '<p style="font-size:12px; color:var(--paper-dim); white-space:nowrap;">' + new Date(l.createdAt).toLocaleDateString() + '</p>' +
+              '<div class="item-side">' +
+                '<p class="item-note">' + fmtDate(r.createdAt) + '</p>' +
+                '<span class="pill ' + pillClass + '">' + label + '</span>' +
+                '<div class="item-actions">' + actions + '</div>' +
+              '</div>' +
             '</div>'
           );
         }).join('');
       })
-      .catch(function () {
-        listEl.innerHTML = '<p class="empty-note">Could not load estimate requests.</p>';
-      });
+      .catch(function () { showListError(reviewsListEl, 'Could not load reviews.', loadReviews); });
   }
+
+  reviewsListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    if (btn.dataset.act === 'delete-review') {
+      confirmAction({
+        title: 'Delete this review?',
+        message: 'The review by ' + btn.dataset.name + ' will be removed permanently. This cannot be undone.',
+        confirmText: 'Delete review',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        setBusy(btn, true);
+        authedFetch('/api/reviews/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' })
+          .then(function (res) {
+            if (res.ok) { toast('Review deleted.'); loadReviews(); return; }
+            setBusy(btn, false);
+            toast('Could not delete review.', true);
+          })
+          .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+      });
+      return;
+    }
+    setBusy(btn, true);
+    authedFetch('/api/reviews/' + encodeURIComponent(btn.dataset.id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: btn.dataset.act }),
+    })
+      .then(function (res) {
+        if (res.ok) { loadReviews(); return; }
+        setBusy(btn, false);
+        toast('Could not update review.', true);
+      })
+      .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+  });
 })();
