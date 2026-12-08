@@ -25,6 +25,8 @@ function toRecord(fields) {
   return c;
 }
 
+const SIG_COLORS = { navy: '#1F3A63', blue: '#1D4ED8', gold: '#B8893B', black: '#111111' };
+
 function certificatePage(c) {
   const name = esc(c.studentName);
   const father = esc(c.fatherName);
@@ -33,8 +35,10 @@ function certificatePage(c) {
   const date = esc(fmtDate(c.date));
   const fromDate = c.fromDate ? esc(fmtDate(c.fromDate)) : '';
   const id = esc(c.id);
+  const serial = esc(c.serial || c.id);
+  const sigColor = SIG_COLORS[c.sigColor] || SIG_COLORS.navy;
   const period = fromDate
-    ? `<p class="period">during the period from <span class="ink">${fromDate}</span> to <span class="ink">${date}</span></p>`
+    ? `<p class="period">during the period from <b>${fromDate}</b> to <b>${date}</b></p>`
     : '';
   return `<!DOCTYPE html>
 <html lang="en">
@@ -46,99 +50,113 @@ function certificatePage(c) {
 <style>
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #DCD6C8; color: #1B2A3F; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: Georgia, 'Times New Roman', serif; }
-.sheet {
-  width: 297mm; height: 210mm; margin: 24px auto; position: relative; overflow: hidden;
-  background:
-    radial-gradient(ellipse at 45% 35%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 60%),
-    radial-gradient(ellipse at 50% 50%, #FBF8EF 0%, #F1EAD6 75%, #E7DDC2 100%);
-  box-shadow: 0 12px 34px rgba(30,26,18,.28), inset 0 0 60px rgba(120,95,40,.14);
-  padding: 20mm 26mm 14mm;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-}
-.rule-outer { position: absolute; inset: 7mm; border: 1.4px solid #2C3E5A; pointer-events: none; }
-.rule-inner { position: absolute; inset: 9.5mm; border: .6px solid #2C3E5A; pointer-events: none; }
-.ribbon { width: 300px; height: 92px; margin-top: -2mm; }
-.title { font-size: 46px; font-weight: 400; margin: 2px 0 0; letter-spacing: .02em; color: #1B2A3F; }
-.subtitle { font-style: italic; font-size: 17px; color: #4A5569; margin: 4px 0 0; }
-.presented { font-size: 15px; color: #4A5569; margin: 16px 0 0; }
-.name { font-family: 'Brush Script MT', 'Lucida Handwriting', 'Snell Roundhand', cursive; font-size: 58px; line-height: 1.1; color: #17263C; margin: 4px 0 2px; }
-.nameline { width: 150mm; border-bottom: 1px solid #2C3E5A; margin: 0 auto; }
-.small { font-size: 15px; color: #4A5569; margin: 10px 0 0; }
-.fieldline { display: flex; align-items: flex-end; justify-content: center; gap: 8px; font-size: 15px; color: #4A5569; margin: 8px 0 0; }
-.fieldline .ink { font-size: 20px; font-style: italic; color: #17263C; border-bottom: 1px solid #2C3E5A; min-width: 85mm; padding: 0 6px 2px; }
-.course { font-size: 27px; font-weight: 700; color: #17263C; margin: 6px 0 0; }
-.period { font-size: 15px; color: #4A5569; margin: 10px 0 0; }
-.period .ink { color: #17263C; font-style: italic; }
-.foot { position: absolute; left: 26mm; right: 26mm; bottom: 15mm; display: flex; justify-content: space-between; align-items: flex-end; }
-.block { width: 62mm; text-align: center; font-size: 13px; color: #4A5569; }
-.block .val { display: block; font-size: 16px; color: #17263C; border-bottom: 1px solid #2C3E5A; padding-bottom: 3px; margin-bottom: 4px; min-height: 22px; }
-.sigwrap { position: relative; height: 24mm; }
-.sigwrap img { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%) rotate(-3deg); max-height: 26mm; max-width: 58mm; }
-.stamp { position: absolute; right: 36mm; bottom: 19mm; width: 118px; height: 118px; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: .86; }
-.idline { font-family: 'Courier New', monospace; font-size: 12px; color: #4A5569; letter-spacing: .08em; }
+html, body { margin: 0; background: #C9CFD9; color: #14233F; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Arial, Helvetica, sans-serif; }
+.sheet { width: 297mm; height: 210mm; margin: 24px auto; position: relative; overflow: hidden; background: #14233F; box-shadow: 0 12px 34px rgba(0,0,0,.35); }
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.content { position: absolute; left: 62mm; right: 62mm; top: 22mm; bottom: 20mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.cap { width: 34px; height: 26px; margin-bottom: 2mm; }
+h1 { font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif; font-weight: 900; font-size: 50px; letter-spacing: .01em; margin: 0; line-height: 1; color: #0B0F18; }
+.sub { font-size: 21px; letter-spacing: .08em; margin: 3mm 0 0; color: #0B0F18; }
+.pres { font-family: Georgia, 'Times New Roman', serif; font-size: 17px; color: #26324A; margin: 6mm 0 0; }
+.name { font-family: 'Brush Script MT', 'Lucida Handwriting', 'Snell Roundhand', cursive; font-size: 58px; line-height: 1.15; margin: 1mm 0 0; padding: 0 6mm;
+  background: linear-gradient(90deg, #8F6A26 0%, #E3C172 45%, #B8893B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rule { width: 118mm; height: 2px; background: linear-gradient(90deg, rgba(184,137,59,0), #B8893B 18%, #B8893B 82%, rgba(184,137,59,0)); margin: 0 auto; }
+.fatherline { font-size: 14px; color: #26324A; margin: 3mm 0 0; }
+.fatherline b { color: #0B0F18; }
+.body { font-family: Georgia, 'Times New Roman', serif; font-size: 14px; color: #26324A; margin: 5mm 0 0; line-height: 1.5; }
+.body b { color: #0B0F18; }
+.period { font-family: Georgia, 'Times New Roman', serif; font-size: 13px; color: #26324A; margin: 2mm 0 0; }
+.sigs { display: flex; justify-content: space-around; align-items: flex-end; width: 100%; margin-top: 8mm; }
+.sigblock { width: 70mm; display: flex; flex-direction: column; align-items: center; }
+.sigimg { width: 78mm; height: 30mm; margin-bottom: -15mm; background: var(--sig); -webkit-mask: url(/signature.png) center / contain no-repeat; mask: url(/signature.png) center / contain no-repeat; transform: rotate(-4deg); position: relative; z-index: 2; }
+.val { display: block; font-size: 14px; font-weight: 700; color: #0B0F18; border-top: 1.2px solid #26324A; padding-top: 2mm; width: 70mm; }
+.role { font-size: 12px; color: #4A5569; margin-top: 1mm; }
+.badge { position: absolute; left: 22mm; top: 34mm; width: 40mm; height: 52mm; }
+.serial { position: absolute; right: 26mm; top: 24mm; font-size: 13px; color: #26324A; letter-spacing: .06em; }
+.code { position: absolute; left: 26mm; bottom: 18mm; font-size: 11px; color: #4A5569; letter-spacing: .04em; margin: 0; }
+.dots { position: absolute; right: 24mm; bottom: 20mm; width: 46mm; height: 30mm; }
 .bar { position: fixed; top: 12px; right: 12px; }
-button { font: 600 14px system-ui, sans-serif; background: #1B2A3F; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+button { font: 600 14px system-ui, sans-serif; background: #14233F; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
 @media print { html, body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .bar { display: none; } }
 </style>
 </head>
 <body>
 <div class="bar"><button type="button" onclick="window.print()">Save as PDF</button></div>
 <main class="sheet">
-  <div class="rule-outer"></div>
-  <div class="rule-inner"></div>
-
-  <svg class="ribbon" viewBox="0 0 300 92" aria-hidden="true">
+  <svg class="bg" viewBox="0 0 297 210" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#E9CD86"/>
+      <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F7F9FC"/>
+        <stop offset=".42" stop-color="#A9B2C0"/>
+        <stop offset=".58" stop-color="#EEF2F7"/>
+        <stop offset="1" stop-color="#7F8A9C"/>
+      </linearGradient>
+      <linearGradient id="goldline" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#F3DA94"/>
         <stop offset=".5" stop-color="#B8893B"/>
-        <stop offset="1" stop-color="#8F6A26"/>
+        <stop offset="1" stop-color="#F3DA94"/>
       </linearGradient>
     </defs>
-    <path d="M0 14 L44 14 L44 66 L0 66 L14 40 Z" fill="#7A5A20"/>
-    <path d="M300 14 L256 14 L256 66 L300 66 L286 40 Z" fill="#7A5A20"/>
-    <path d="M44 66 L56 84 L66 66 Z" fill="#5C4216"/>
-    <path d="M256 66 L244 84 L234 66 Z" fill="#5C4216"/>
-    <rect x="30" y="6" width="240" height="60" fill="url(#gold)"/>
-    <rect x="30" y="6" width="240" height="60" fill="none" stroke="#F6E7B8" stroke-width="1" opacity=".7"/>
-    <text x="150" y="43" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="21" fill="#FFF8E4" letter-spacing="1.5">Certified Achievement</text>
+    <rect width="297" height="210" fill="#14233F"/>
+    <polygon points="0,0 70,0 0,130" fill="url(#silver)"/>
+    <polygon points="0,0 62,0 0,112" fill="none" stroke="url(#goldline)" stroke-width="1.4"/>
+    <polygon points="297,210 227,210 297,80" fill="url(#silver)"/>
+    <polygon points="297,210 235,210 297,98" fill="none" stroke="url(#goldline)" stroke-width="1.4"/>
+    <polygon points="297,0 262,0 297,46" fill="url(#silver)"/>
+    <polygon points="0,210 34,210 0,172" fill="url(#silver)"/>
+    <polygon points="22,12 275,12 285,22 285,188 275,198 22,198 12,188 12,22" fill="#FFFFFF"/>
+    <polygon points="22,12 275,12 285,22 285,188 275,198 22,198 12,188 12,22" fill="none" stroke="#D5A94E" stroke-width=".7"/>
   </svg>
 
-  <h1 class="title">Certificate of Completion</h1>
-  <p class="subtitle">This document confirms successful completion of the programme below.</p>
+  <svg class="badge" viewBox="0 0 80 104" aria-hidden="true">
+    <defs>
+      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F3DA94"/><stop offset=".5" stop-color="#B8893B"/><stop offset="1" stop-color="#7A5A20"/>
+      </linearGradient>
+      <radialGradient id="core" cx=".4" cy=".35" r=".7">
+        <stop offset="0" stop-color="#5C8BE0"/><stop offset=".55" stop-color="#1D4ED8"/><stop offset="1" stop-color="#0B2B73"/>
+      </radialGradient>
+    </defs>
+    <path d="M24 60 L14 102 L28 94 L36 104 L44 66 Z" fill="#1F3A63"/>
+    <path d="M56 60 L66 102 L52 94 L44 104 L36 66 Z" fill="#14233F"/>
+    <polygon fill="url(#rim)" points="40,4 46,11 55,8 58,17 67,17 66,26 75,30 71,38 77,45 69,50 70,59 61,60 58,69 49,66 43,74 37,66 28,69 25,60 16,59 17,50 9,45 15,38 11,30 20,26 19,17 28,17 31,8 40,11"/>
+    <circle cx="40" cy="38" r="22" fill="url(#rim)"/>
+    <circle cx="40" cy="38" r="17" fill="url(#core)"/>
+    <circle cx="40" cy="38" r="17" fill="none" stroke="#F3DA94" stroke-width=".8" opacity=".7"/>
+  </svg>
 
-  <p class="presented">Presented to</p>
-  <div class="name">${name}</div>
-  <div class="nameline"></div>
-
-  <div class="fieldline"><span>Son, daughter or wife of</span><span class="ink">${father}</span></div>
-
-  <p class="small">for having successfully completed</p>
-  <div class="course">${course}</div>
-  ${period}
-
-  <div class="foot">
-    <div class="block"><span class="val">${date}</span>Date of issue</div>
-    <div class="block">
-      <div class="sigwrap"><img src="/signature.png" alt="Signature of ${issuer}"></div>
-      <span class="val">${issuer}</span>Issued by
+  <div class="content">
+    <svg class="cap" viewBox="0 0 34 26" aria-hidden="true">
+      <polygon points="17,2 33,9 17,16 1,9" fill="#1F3A63"/>
+      <path d="M8 13 L8 20 Q17 25 26 20 L26 13 L17 17 Z" fill="#1F3A63"/>
+      <path d="M30 10 L30 19" stroke="#B8893B" stroke-width="1.4"/>
+      <circle cx="30" cy="20" r="1.8" fill="#B8893B"/>
+    </svg>
+    <h1>CERTIFICATE</h1>
+    <p class="sub">OF COMPLETION</p>
+    <p class="pres">This certificate is presented to</p>
+    <div class="name">${name}</div>
+    <div class="rule"></div>
+    <p class="fatherline">Son, daughter or wife of <b>${father}</b></p>
+    <p class="body">for successfully completing the course <b>${course}</b>.</p>
+    ${period}
+    <div class="sigs">
+      <div class="sigblock"><span class="val">${date}</span><span class="role">Date of issue</span></div>
+      <div class="sigblock">
+        <div class="sigimg" style="--sig:${sigColor}"></div>
+        <span class="val">${issuer}</span>
+        <span class="role">Issued by</span>
+      </div>
     </div>
-    <div class="block"><span class="val idline">${id}</span>Certificate No.</div>
   </div>
 
-  <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">
-    <defs>
-      <path id="ring" d="M 22,60 A 38,38 0 1,1 98,60 A 38,38 0 1,1 22,60"/>
-      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
-    </defs>
-    <g filter="url(#rough)" fill="none" stroke="#1F3A63" stroke-width="2.2">
-      <circle cx="60" cy="60" r="57"/>
-      <circle cx="60" cy="60" r="44" stroke-width="1"/>
-      <text font-family="Georgia, serif" font-size="9.5" letter-spacing="2.2" fill="#1F3A63" stroke="none"><textPath href="#ring">SHAKIR HUSSAIN - CERTIFIED - VERIFIED -</textPath></text>
-      <text x="60" y="71" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#1F3A63" stroke="none">SH</text>
-    </g>
+  <div class="serial">Sr# ${serial}</div>
+  <p class="code">Certificate ID ${id}</p>
+
+  <svg class="dots" viewBox="0 0 46 30" aria-hidden="true">
+    <defs><pattern id="dp" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill="#1F3A63"/></pattern></defs>
+    <polygon points="46,0 46,30 0,30" fill="url(#dp)"/>
   </svg>
 </main>
 </body>
@@ -187,11 +205,14 @@ export default async function handler(req, res) {
       const fromDate = String(body.fromDate || '').trim();
       if (fromDate && (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || fromDate > date)) return res.status(400).json({ error: 'The from date must be before the date of issue.' });
 
+      const sigColor = ['navy', 'blue', 'gold', 'black'].includes(body.sigColor) ? body.sigColor : 'navy';
+      const seq = await kvRequest(['INCR', 'certificate:counter']).catch(() => 0);
+      const serial = seq ? String(seq).padStart(4, '0') : '';
       let id = newCode();
       const taken = await kvRequest(['EXISTS', `certificate:${id}`]).catch(() => 0);
       if (taken) id = newCode();
       const createdAt = Date.now();
-      await kvRequest(['HSET', `certificate:${id}`, 'id', id, 'studentName', studentName, 'fatherName', fatherName, 'course', course, 'issuer', issuer, 'date', date, 'fromDate', fromDate, 'createdAt', String(createdAt)]);
+      await kvRequest(['HSET', `certificate:${id}`, 'id', id, 'studentName', studentName, 'fatherName', fatherName, 'course', course, 'issuer', issuer, 'date', date, 'fromDate', fromDate, 'serial', serial, 'sigColor', sigColor, 'createdAt', String(createdAt)]);
       await kvRequest(['ZADD', 'certificates', String(createdAt), id]);
       return res.status(201).json({ ok: true, id });
     }

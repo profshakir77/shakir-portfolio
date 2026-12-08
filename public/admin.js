@@ -739,6 +739,7 @@
       course: $('certCourse').value.trim(),
       fromDate: $('certFromDate').value,
       issuer: $('certIssuer').value.trim(),
+      sigColor: $('certSigColor').value,
       date: $('certDate').value,
     };
     btn.disabled = true;
