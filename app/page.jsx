@@ -7,7 +7,7 @@ import Tilt from '../components/Tilt';
 import Skills from '../components/Skills';
 import Icon from '../components/Icon';
 import JsonLd from '../components/JsonLd';
-import { projects, services, marquee, labs, faqs, plans, whyEu, site, gulfPlans, gulfPoints } from '../lib/data';
+import { projects, services, aiPrompting, marquee, labs, faqs, plans, whyEu, site, gulfPlans, gulfPoints } from '../lib/data';
 
 export const metadata = {
   title: { absolute: 'Shakir Hussain | Full-Stack Web Developer for EU Businesses' },
@@ -88,6 +88,24 @@ export default function Home() {
               <Tilt key={s.title} className="card svc" max={5}>
                 <span className="svc-ico lift"><Icon name={s.icon} size={22} /></span>
                 <h3 className="lift">{s.title}</h3><p>{s.text}</p><a href={s.href}>{s.link} &rarr;</a>
+              </Tilt>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="ai-prompting">
+        <div className="wrap">
+          <div className="shead">
+            <div><div className="kicker">AI prompting and AI services</div><h2>Get useful answers from AI, every time.</h2></div>
+            <p>Prompt writing, custom assistants and AI training for small businesses. You get the prompts and the setup, not just advice.</p>
+          </div>
+          <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?fm=jpg&q=60&w=1200&auto=format&fit=crop" alt="AI and chatbot illustration" loading="lazy" style={{ width: '100%', maxHeight: 280, objectFit: 'cover', borderRadius: 12, margin: '0 0 24px' }} />
+          <div className="sgrid" style={{ perspective: 1200 }}>
+            {aiPrompting.map((a) => (
+              <Tilt key={a.t} className="card svc" max={5}>
+                <span className="svc-ico lift"><Icon name="ai" size={22} /></span>
+                <h3 className="lift">{a.t}</h3><p>{a.d}</p><a href={a.href}>{a.link} &rarr;</a>
               </Tilt>
             ))}
           </div>
