@@ -55,6 +55,39 @@
   .star-row input[type=radio]:checked ~ label,
   .star-row label:hover,
   .star-row label:hover ~ label { color: #f59e0b; }
+
+  /* Student dashboard */
+  .portal-wrap:has(#dashSection.visible) { max-width: 920px; }
+  #dashSection .form-group label { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text, #0B1F3A); }
+  #dashSection .portal-card { border-radius: 16px; padding: 30px; margin-bottom: 22px; }
+  #dashSection .portal-card h2 { font-family: 'Source Serif 4', Georgia, serif; font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; }
+  .sp-hero { background: var(--navy, #0B1F3A); color: #fff; border-radius: 18px; padding: 34px; margin-bottom: 26px; border-top: 3px solid var(--accent, #E8603C); }
+  .sp-hero-top { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .sp-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent, #E8603C); color: #fff; display: grid; place-items: center; font: 700 26px 'Source Serif 4', Georgia, serif; flex-shrink: 0; }
+  .sp-hero-text { flex: 1; min-width: 200px; }
+  .sp-eyebrow { font: 500 13.5px 'Inter', sans-serif; color: #B9C6DA; margin: 0 0 4px; }
+  .sp-name { font-family: 'Source Serif 4', Georgia, serif; font-size: 1.85rem; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; color: #fff; }
+  .sp-sub { font-size: 14.5px; color: #C9D2E0; margin: 0; max-width: 56ch; line-height: 1.5; }
+  #logoutBtn { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  #logoutBtn:hover { background: #fff; color: var(--navy, #0B1F3A); }
+  .sp-facts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1px; background: rgba(255,255,255,.12); border-radius: 12px; overflow: hidden; margin: 28px 0 0; }
+  .sp-facts > div { background: var(--navy, #0B1F3A); padding: 16px 18px; }
+  .sp-facts dt { font-size: 12.5px; color: #B9C6DA; margin-bottom: 4px; }
+  .sp-facts dd { margin: 0; font-size: 16px; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+  .sp-pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .sp-pill-approved { background: rgba(48,164,108,.2); color: #7EE2A8; }
+  .sp-pill-pending { background: rgba(245,165,36,.2); color: #FFD27A; }
+  .sp-pill-rejected { background: rgba(229,72,77,.2); color: #FF9A9D; }
+  .sp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line, #E3E7EE); margin-bottom: 26px; }
+  .sp-tab { font: 600 14.5px 'Inter', sans-serif; background: none; border: none; color: var(--muted, #5B6576); padding: 10px 14px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer; }
+  .sp-tab:hover { color: var(--text, #0B1F3A); }
+  .sp-tab[aria-selected="true"] { color: var(--text, #0B1F3A); border-bottom-color: var(--accent, #E8603C); }
+  #dashSection button:focus-visible, .sp-tab:focus-visible { outline: 2px solid var(--accent, #E8603C); outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .sp-hero { padding: 24px; }
+    .sp-facts { grid-template-columns: 1fr 1fr; }
+    .sp-name { font-size: 1.5rem; }
+  }
 </style>
 </head>
 <body>
@@ -162,13 +195,34 @@
 
     <!-- Dashboard (shown after login) -->
     <div id="dashSection">
-      <div class="dash-greeting">
-        <h2>Welcome, <span id="dashName"></span></h2>
-        <p>Submit your projects below. They will appear on the <a href="/mentorship">Mentorship page</a> after approval.</p>
-      </div>
+      <section class="sp-hero" aria-labelledby="dashName">
+        <div class="sp-hero-top">
+          <div class="sp-avatar" id="spAvatar" aria-hidden="true">S</div>
+          <div class="sp-hero-text">
+            <p class="sp-eyebrow">Student portal</p>
+            <h2 class="sp-name">Welcome, <span id="dashName"></span></h2>
+            <p class="sp-sub">Your course is below. Projects you submit appear on the <a href="/mentorship" style="color:#fff;text-decoration:underline;text-underline-offset:3px">Mentorship page</a> once approved.</p>
+          </div>
+          <button class="btn btn-ghost" id="logoutBtn">Log out</button>
+        </div>
+        <dl class="sp-facts">
+          <div><dt>Class</dt><dd id="fClass">Loading...</dd></div>
+          <div><dt>Semester</dt><dd id="fSemester">-</dd></div>
+          <div><dt>Section</dt><dd id="fSection">-</dd></div>
+          <div><dt>Course</dt><dd id="fCourse">-</dd></div>
+          <div><dt>Shift</dt><dd id="fShift">-</dd></div>
+          <div><dt>Account status</dt><dd id="fStatus">-</dd></div>
+        </dl>
+      </section>
 
+      <nav class="sp-tabs" role="tablist" aria-label="Student dashboard">
+        <button type="button" class="sp-tab" role="tab" id="tabProjects" aria-controls="panelProjects" aria-selected="true" data-tab="projects">Projects</button>
+        <button type="button" class="sp-tab" role="tab" id="tabAccount" aria-controls="panelAccount" aria-selected="false" data-tab="account">Account</button>
+      </nav>
+
+      <div id="panelProjects" role="tabpanel" aria-labelledby="tabProjects" data-panel="projects">
       <!-- Submit project -->
-      <div class="portal-card" style="margin-bottom:24px">
+      <div class="portal-card">
         <h2>Submit a Project</h2>
         <p class="hint">Share what you built. Fill in as many details as you can.</p>
         <form id="projectForm" novalidate>
@@ -193,13 +247,16 @@
       </div>
 
       <!-- My projects list -->
-      <div class="portal-card" style="margin-bottom:24px">
+      <div class="portal-card">
         <h2>My Submissions</h2>
         <div id="myProjects"><p style="color:var(--ink-dim);font-size:13.5px">Loading...</p></div>
       </div>
 
+      </div>
+
+      <div id="panelAccount" role="tabpanel" aria-labelledby="tabAccount" data-panel="account" hidden>
       <!-- Change password -->
-      <div class="portal-card" style="margin-bottom:24px">
+      <div class="portal-card">
         <h2>Change password</h2>
         <p class="hint">Enter your current password, then choose a new one of at least 8 characters.</p>
         <form id="passwordForm" novalidate>
@@ -211,22 +268,7 @@
         </form>
       </div>
 
-      <!-- Delete account (two steps: reveal, then confirm with password) -->
-      <div class="portal-card danger-card" style="margin-bottom:24px">
-        <h2>Delete my account</h2>
-        <p class="hint">This permanently removes your login and every project you have submitted. It cannot be undone.</p>
-        <button type="button" class="btn btn-ghost danger-toggle" id="deleteToggle">Delete my account</button>
-        <form id="deleteForm" hidden novalidate>
-          <div class="form-group"><label for="deletePass">Confirm with your password</label><input type="password" id="deletePass" required autocomplete="current-password"></div>
-          <div class="danger-actions">
-            <button type="submit" class="form-submit danger-submit" id="deleteBtn">Permanently delete account</button>
-            <button type="button" class="btn btn-ghost" id="deleteCancel">Keep my account</button>
-          </div>
-          <p class="status-msg" id="deleteStatus" role="status"></p>
-        </form>
       </div>
-
-      <button class="btn btn-ghost" id="logoutBtn">Log out</button>
     </div>
 
   </div>
@@ -631,8 +673,42 @@
     var dash = document.getElementById('dashSection');
     dash.classList.add('visible');
     document.getElementById('dashName').textContent = student.name;
+    document.getElementById('spAvatar').textContent = (student.name || 'S').trim().charAt(0).toUpperCase();
     loadMyProjects();
+    loadProfile();
   }
+
+  function setFact(id, value) { document.getElementById(id).textContent = value || 'Not assigned yet'; }
+
+  function loadProfile() {
+    fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.student) return;
+        var s = d.student;
+        setFact('fClass', s.className);
+        setFact('fSemester', s.semester ? 'Semester ' + s.semester : '');
+        setFact('fSection', s.section ? 'Section ' + s.section : '');
+        setFact('fCourse', s.subjectName);
+        setFact('fShift', s.shift ? s.shift.charAt(0).toUpperCase() + s.shift.slice(1) + ' shift' : '');
+        var label = s.status ? s.status.charAt(0).toUpperCase() + s.status.slice(1) : '-';
+        document.getElementById('fStatus').innerHTML = '<span class="sp-pill sp-pill-' + (s.status || 'pending') + '">' + label + '</span>';
+      })
+      .catch(function () {});
+  }
+
+  // Dashboard tabs: Projects and Account
+  document.querySelectorAll('.sp-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var name = tab.getAttribute('data-tab');
+      document.querySelectorAll('.sp-tab').forEach(function (t2) {
+        t2.setAttribute('aria-selected', t2.getAttribute('data-tab') === name ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-panel]').forEach(function (p) {
+        p.hidden = p.getAttribute('data-panel') !== name;
+      });
+    });
+  });
 
   document.getElementById('logoutBtn').addEventListener('click', function() {
     clearToken(); location.reload();
@@ -683,64 +759,6 @@
     });
   })();
 
-  // --- Delete account ---
-  // The password is re-checked on the server, so a leftover session token alone can't delete the account.
-  (function () {
-    var toggle = document.getElementById('deleteToggle');
-    var form = document.getElementById('deleteForm');
-    var pass = document.getElementById('deletePass');
-    var btn = document.getElementById('deleteBtn');
-    var status = document.getElementById('deleteStatus');
-
-    function setDeleteStatus(ok, msg) {
-      status.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
-      status.textContent = msg;
-    }
-
-    toggle.addEventListener('click', function () {
-      form.hidden = false;
-      toggle.hidden = true;
-      pass.focus();
-    });
-
-    document.getElementById('deleteCancel').addEventListener('click', function () {
-      form.hidden = true;
-      toggle.hidden = false;
-      pass.value = '';
-      status.textContent = '';
-    });
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!pass.value) { setDeleteStatus(false, 'Enter your password to confirm.'); return; }
-      btn.disabled = true;
-      btn.textContent = 'Deleting...';
-      fetch('/api/auth/me', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({ password: pass.value }),
-      })
-        .then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
-        })
-        .then(function (res) {
-          if (res.ok) {
-            clearToken();
-            setDeleteStatus(true, 'Your account has been deleted. Goodbye.');
-            setTimeout(function () { location.reload(); }, 1500);
-            return;
-          }
-          setDeleteStatus(false, res.data.error || 'Could not delete your account.');
-          btn.disabled = false;
-          btn.textContent = 'Permanently delete account';
-        })
-        .catch(function () {
-          setDeleteStatus(false, 'Could not reach the server. Please try again.');
-          btn.disabled = false;
-          btn.textContent = 'Permanently delete account';
-        });
-    });
-  })();
 
   // Auto-login if token is present
   if (getToken()) {
