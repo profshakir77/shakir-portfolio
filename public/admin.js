@@ -622,6 +622,7 @@
   // ---- Courses ----------------------------------------------------------------
   var coursesListEl = $('coursesList');
   var courses = [];
+  var editingCourseId = null;
 
   function loadCourses() {
     fetchJson('/api/offerings')
@@ -649,7 +650,7 @@
             '<p class="course-meta">' + escapeHtml(c.className) + ' &middot; Semester ' + escapeHtml(c.semester) + ' &middot; ' + escapeHtml(capitalise(c.shift)) + ' shift</p>' +
             '<p class="course-meta">Sections: ' + escapeHtml((c.sections || []).join(', ')) + '</p>' +
           '</div>' +
-          '<div class="item-actions"><button type="button" class="act act-danger" data-act="delete-course" data-id="' + id + '" data-name="' + escapeHtml(c.subject + ' (' + c.className + ')') + '">Delete</button></div>' +
+          '<div class="item-actions"><button type="button" class="act" data-act="edit-course" data-id="' + id + '">Edit</button><button type="button" class="act act-danger" data-act="delete-course" data-id="' + id + '" data-name="' + escapeHtml(c.subject + ' (' + c.className + ')') + '">Delete</button></div>' +
         '</div>'
       );
     }).join('');
@@ -667,17 +668,18 @@
       sections: $('courseSections').value,
     };
     btn.disabled = true;
-    fetchJson('/api/offerings', {
-      method: 'POST',
+    var editing = editingCourseId;
+    fetchJson(editing ? '/api/offerings?id=' + encodeURIComponent(editing) : '/api/offerings', {
+      method: editing ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
       .then(function (r) {
         if (r.ok) {
           status.style.color = 'var(--brass)';
-          status.textContent = 'Course added.';
-          toast('Course added.');
-          $('courseForm').reset();
+          status.textContent = editing ? 'Course updated.' : 'Course added.';
+          toast(editing ? 'Course updated.' : 'Course added.');
+          exitCourseEdit();
           loadCourses();
         } else {
           status.style.color = '#ef4444';
@@ -689,6 +691,36 @@
         status.textContent = 'Could not reach the server.';
       })
       .finally(function () { btn.disabled = false; });
+  });
+
+  function exitCourseEdit() {
+    editingCourseId = null;
+    $('courseForm').reset();
+    $('courseSubmitBtn').textContent = 'Add course';
+    $('courseCancelBtn').hidden = true;
+  }
+
+  $('courseCancelBtn').addEventListener('click', function () {
+    exitCourseEdit();
+    $('courseStatus').textContent = '';
+  });
+
+  coursesListEl.addEventListener('click', function (e) {
+    var edit = e.target.closest('button[data-act="edit-course"]');
+    if (!edit) return;
+    var c = courses.filter(function (x) { return x.id === edit.dataset.id; })[0];
+    if (!c) return;
+    editingCourseId = c.id;
+    $('courseSubject').value = c.subject || '';
+    $('courseClass').value = c.className || '';
+    $('courseShift').value = c.shift || '';
+    $('courseSemester').value = String(c.semester || '');
+    $('courseSections').value = (c.sections || []).join(', ');
+    $('courseSubmitBtn').textContent = 'Save changes';
+    $('courseCancelBtn').hidden = false;
+    $('courseStatus').textContent = '';
+    $('courseSubject').focus();
+    $('courseForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   coursesListEl.addEventListener('click', function (e) {
