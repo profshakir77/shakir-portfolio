@@ -29,10 +29,13 @@ function certificatePage(c) {
   const name = esc(c.studentName);
   const father = esc(c.fatherName);
   const course = esc(c.course);
-  const fromDate = c.fromDate ? esc(fmtDate(c.fromDate)) : '';
   const issuer = esc(c.issuer);
   const date = esc(fmtDate(c.date));
+  const fromDate = c.fromDate ? esc(fmtDate(c.fromDate)) : '';
   const id = esc(c.id);
+  const period = fromDate
+    ? `<p class="period">during the period from <span class="ink">${fromDate}</span> to <span class="ink">${date}</span></p>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,81 +46,100 @@ function certificatePage(c) {
 <style>
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #E9EDF3; font-family: Georgia, 'Times New Roman', serif; color: #0B1F3A; }
+html, body { margin: 0; background: #DCD6C8; color: #1B2A3F; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Georgia, 'Times New Roman', serif; }
 .sheet {
   width: 297mm; height: 210mm; margin: 24px auto; position: relative; overflow: hidden;
-  background: radial-gradient(ellipse at center, #FFFDF8 0%, #F7F1E3 100%);
-  box-shadow: 0 10px 40px rgba(11,31,58,.18);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 26mm 30mm 18mm; text-align: center;
+  background:
+    radial-gradient(ellipse at 45% 35%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 60%),
+    radial-gradient(ellipse at 50% 50%, #FBF8EF 0%, #F1EAD6 75%, #E7DDC2 100%);
+  box-shadow: 0 12px 34px rgba(30,26,18,.28), inset 0 0 60px rgba(120,95,40,.14);
+  padding: 20mm 26mm 14mm;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
 }
-.frame-outer { position: absolute; inset: 7mm; border: 2.5px solid #B8893B; pointer-events: none; }
-.frame-inner { position: absolute; inset: 10.5mm; border: .75px solid #B8893B; pointer-events: none; }
-.corner { position: absolute; width: 22mm; height: 22mm; pointer-events: none; }
-.corner::before, .corner::after { content: ""; position: absolute; background: #B8893B; }
-.corner.tl { top: 5mm; left: 5mm; } .corner.tr { top: 5mm; right: 5mm; }
-.corner.bl { bottom: 5mm; left: 5mm; } .corner.br { bottom: 5mm; right: 5mm; }
-.corner::before { width: 100%; height: 2px; top: 0; left: 0; }
-.corner::after { width: 2px; height: 100%; top: 0; left: 0; }
-.corner.tr::before, .corner.tr::after { left: auto; right: 0; }
-.corner.bl::before, .corner.bl::after { top: auto; bottom: 0; }
-.corner.br::before, .corner.br::after { top: auto; bottom: 0; left: auto; right: 0; }
-.corner.tr::after, .corner.br::after { right: 0; left: auto; }
-.corner.bl::after { top: auto; bottom: 0; }
-.seal { width: 62px; height: 62px; margin: 0 auto; }
-.kicker { font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 12px; letter-spacing: .34em; text-transform: uppercase; color: #8A6A2F; margin: 0; }
-h1 { font-size: 50px; font-weight: 400; letter-spacing: .02em; margin: 6px 0 4px; line-height: 1.1; }
-.divider { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 6px 0 14px; }
-.divider span { height: 1px; width: 90px; background: #B8893B; }
-.divider i { width: 7px; height: 7px; background: #B8893B; transform: rotate(45deg); display: block; }
-.lead { font-size: 16px; color: #4B5668; margin: 10px 0 0; font-style: italic; }
-.line { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; font-size: 17px; color: #2B3A52; }
-.fill { display: inline-block; border-bottom: 1.5px dotted #8A6A2F; min-width: 60mm; padding: 0 8px 2px; text-align: center; color: #0B1F3A; font-size: 17px; }
-.fill.name { font-size: 36px; font-style: italic; min-width: 130mm; padding-bottom: 4px; }
-.fill.course { font-size: 26px; min-width: 150mm; font-weight: 700; padding-bottom: 4px; }
-.fill.sm { min-width: 90mm; font-size: 20px; }
-.foot { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; width: 100%; margin-top: 16px; font-size: 13px; color: #4B5668; }
-.col { text-align: center; }
-.col .val { font-size: 15px; color: #0B1F3A; border-top: 1px solid #B8893B; padding-top: 6px; display: inline-block; min-width: 55mm; }
-.sig { height: 22mm; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -4px; }
-.sig img { max-height: 22mm; max-width: 60mm; object-fit: contain; }
+.rule-outer { position: absolute; inset: 7mm; border: 1.4px solid #2C3E5A; pointer-events: none; }
+.rule-inner { position: absolute; inset: 9.5mm; border: .6px solid #2C3E5A; pointer-events: none; }
+.ribbon { width: 300px; height: 92px; margin-top: -2mm; }
+.title { font-size: 46px; font-weight: 400; margin: 2px 0 0; letter-spacing: .02em; color: #1B2A3F; }
+.subtitle { font-style: italic; font-size: 17px; color: #4A5569; margin: 4px 0 0; }
+.presented { font-size: 15px; color: #4A5569; margin: 16px 0 0; }
+.name { font-family: 'Brush Script MT', 'Lucida Handwriting', 'Snell Roundhand', cursive; font-size: 58px; line-height: 1.1; color: #17263C; margin: 4px 0 2px; }
+.nameline { width: 150mm; border-bottom: 1px solid #2C3E5A; margin: 0 auto; }
+.small { font-size: 15px; color: #4A5569; margin: 10px 0 0; }
+.fieldline { display: flex; align-items: flex-end; justify-content: center; gap: 8px; font-size: 15px; color: #4A5569; margin: 8px 0 0; }
+.fieldline .ink { font-size: 20px; font-style: italic; color: #17263C; border-bottom: 1px solid #2C3E5A; min-width: 85mm; padding: 0 6px 2px; }
+.course { font-size: 27px; font-weight: 700; color: #17263C; margin: 6px 0 0; }
+.period { font-size: 15px; color: #4A5569; margin: 10px 0 0; }
+.period .ink { color: #17263C; font-style: italic; }
+.foot { position: absolute; left: 26mm; right: 26mm; bottom: 15mm; display: flex; justify-content: space-between; align-items: flex-end; }
+.block { width: 62mm; text-align: center; font-size: 13px; color: #4A5569; }
+.block .val { display: block; font-size: 16px; color: #17263C; border-bottom: 1px solid #2C3E5A; padding-bottom: 3px; margin-bottom: 4px; min-height: 22px; }
+.sigwrap { position: relative; height: 24mm; }
+.sigwrap img { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%) rotate(-3deg); max-height: 26mm; max-width: 58mm; }
+.stamp { position: absolute; right: 36mm; bottom: 19mm; width: 118px; height: 118px; transform: rotate(-9deg); mix-blend-mode: multiply; opacity: .86; }
+.idline { font-family: 'Courier New', monospace; font-size: 12px; color: #4A5569; letter-spacing: .08em; }
 .bar { position: fixed; top: 12px; right: 12px; }
-button { font: 600 14px system-ui, sans-serif; background: #0B1F3A; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+button { font: 600 14px system-ui, sans-serif; background: #1B2A3F; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
 @media print { html, body { background: #fff; } .sheet { margin: 0; box-shadow: none; } .bar { display: none; } }
 </style>
 </head>
 <body>
 <div class="bar"><button type="button" onclick="window.print()">Save as PDF</button></div>
 <main class="sheet">
-  <div class="frame-outer"></div>
-  <div class="frame-inner"></div>
-  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+  <div class="rule-outer"></div>
+  <div class="rule-inner"></div>
 
-  <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" fill="none" stroke="#B8893B" stroke-width="1.5"/>
-    <circle cx="32" cy="32" r="23" fill="none" stroke="#B8893B" stroke-width=".75"/>
-    <path d="M32 18l3.8 9.6 10.2.8-7.8 6.6 2.5 10-8.7-5.5-8.7 5.5 2.5-10-7.8-6.6 10.2-.8z" fill="#B8893B"/>
+  <svg class="ribbon" viewBox="0 0 300 92" aria-hidden="true">
+    <defs>
+      <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#E9CD86"/>
+        <stop offset=".5" stop-color="#B8893B"/>
+        <stop offset="1" stop-color="#8F6A26"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 14 L44 14 L44 66 L0 66 L14 40 Z" fill="#7A5A20"/>
+    <path d="M300 14 L256 14 L256 66 L300 66 L286 40 Z" fill="#7A5A20"/>
+    <path d="M44 66 L56 84 L66 66 Z" fill="#5C4216"/>
+    <path d="M256 66 L244 84 L234 66 Z" fill="#5C4216"/>
+    <rect x="30" y="6" width="240" height="60" fill="url(#gold)"/>
+    <rect x="30" y="6" width="240" height="60" fill="none" stroke="#F6E7B8" stroke-width="1" opacity=".7"/>
+    <text x="150" y="43" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="21" fill="#FFF8E4" letter-spacing="1.5">Certified Achievement</text>
   </svg>
 
-  <p class="kicker">Certificate of completion</p>
-  <h1>Certificate</h1>
-  <div class="divider"><span></span><i></i><span></span></div>
+  <h1 class="title">Certificate of Completion</h1>
+  <p class="subtitle">This document confirms successful completion of the programme below.</p>
 
-  <p class="lead">This is to certify that</p>
-  <div class="line"><span class="fill name">${name}</span></div>
-  <div class="line">
-    <span>Son, daughter or wife of</span>
-    <span class="fill sm">${father}</span>
-  </div>
-  <p class="lead">has successfully completed</p>
-  <div class="line"><span class="fill course">${course}</span></div>
-  ${fromDate ? `<div class="line"><span>during the period from</span><span class="fill sm">${fromDate}</span><span>to</span><span class="fill sm">${date}</span></div>` : ''}
+  <p class="presented">Presented to</p>
+  <div class="name">${name}</div>
+  <div class="nameline"></div>
+
+  <div class="fieldline"><span>Son, daughter or wife of</span><span class="ink">${father}</span></div>
+
+  <p class="small">for having successfully completed</p>
+  <div class="course">${course}</div>
+  ${period}
 
   <div class="foot">
-    <div class="col"><span class="val">${date}</span><br>Date of issue</div>
-    <div class="col"><div class="sig"><img src="/signature.png" alt="Signature"></div><span class="val">${issuer}</span><br>Issued by</div>
-    <div class="col"><span class="val">${id}</span><br>Certificate ID</div>
+    <div class="block"><span class="val">${date}</span>Date of issue</div>
+    <div class="block">
+      <div class="sigwrap"><img src="/signature.png" alt="Signature of ${issuer}"></div>
+      <span class="val">${issuer}</span>Issued by
+    </div>
+    <div class="block"><span class="val idline">${id}</span>Certificate No.</div>
   </div>
+
+  <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <path id="ring" d="M 22,60 A 38,38 0 1,1 98,60 A 38,38 0 1,1 22,60"/>
+      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    </defs>
+    <g filter="url(#rough)" fill="none" stroke="#1F3A63" stroke-width="2.2">
+      <circle cx="60" cy="60" r="57"/>
+      <circle cx="60" cy="60" r="44" stroke-width="1"/>
+      <text font-family="Georgia, serif" font-size="9.5" letter-spacing="2.2" fill="#1F3A63" stroke="none"><textPath href="#ring">SHAKIR HUSSAIN - CERTIFIED - VERIFIED -</textPath></text>
+      <text x="60" y="71" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#1F3A63" stroke="none">SH</text>
+    </g>
+  </svg>
 </main>
 </body>
 </html>`;
