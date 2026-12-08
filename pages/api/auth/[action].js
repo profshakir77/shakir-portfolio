@@ -139,7 +139,7 @@ export default async function handler(req, res) {
     for (let i = 0; i < fields.length; i += 2) student[fields[i]] = fields[i + 1];
 
     return res.status(200).json({
-      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status },
+      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status, studentId: student.studentId, className: student.className, semester: student.semester, section: student.section, shift: student.shift, subjectName: student.subjectName },
     });
   }
 
