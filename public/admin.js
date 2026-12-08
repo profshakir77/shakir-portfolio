@@ -735,6 +735,7 @@
     var btn = $('certSubmitBtn');
     var payload = {
       studentName: $('certName').value.trim(),
+      fatherName: $('certFather').value.trim(),
       course: $('certCourse').value.trim(),
       issuer: $('certIssuer').value.trim(),
       date: $('certDate').value,
