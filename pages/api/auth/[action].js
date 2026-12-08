@@ -137,9 +137,10 @@ export default async function handler(req, res) {
 
     const student = {};
     for (let i = 0; i < fields.length; i += 2) student[fields[i]] = fields[i + 1];
+    const hasIdCard = !!(await kvRequest(['EXISTS', `student:file:${payload.id}:idcard`]).catch(() => 0));
 
     return res.status(200).json({
-      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status, studentId: student.studentId, className: student.className, semester: student.semester, section: student.section, shift: student.shift, subjectName: student.subjectName },
+      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status, studentId: student.studentId, className: student.className, semester: student.semester, section: student.section, shift: student.shift, subjectName: student.subjectName, hasIdCard },
     });
   }
 
@@ -247,6 +248,25 @@ export default async function handler(req, res) {
   // ── delete account from the login screen ─────────────────────────────────
   // Used by students who cannot log in (pending or rejected). Email and password
   // are both required; the password is checked here regardless of status.
+  // ── upload my ID card ─────────────────────────────────────────────────────
+  // A logged-in student adds or replaces their ID card photo. Used by students
+  // who registered without one.
+  if (action === 'idcard') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    const payload = verifyJWT(getTokenFromReq(req));
+    if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
+
+    const body = await readJsonBody(req);
+    const idCard = String(body.idCard || '');
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(idCard)) return res.status(400).json({ error: 'Upload a photo of your student ID card (JPG, PNG or WebP).' });
+    if (idCard.length > 700000) return res.status(400).json({ error: 'ID card photo is too large. Choose a smaller image.' });
+
+    const exists = await kvRequest(['EXISTS', `student:${payload.id}`]).catch(() => 0);
+    if (!exists) return res.status(404).json({ error: 'Account not found.' });
+    await kvRequest(['SET', `student:file:${payload.id}:idcard`, idCard]);
+    return res.status(200).json({ ok: true, message: 'ID card uploaded.' });
+  }
+
   if (action === 'delete-account') {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
