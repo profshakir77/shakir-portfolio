@@ -1,5 +1,6 @@
 import { readJsonBody, kvRequest, checkAdminAuth, setCors } from '../../lib/_util';
 import { verifyJWT, getTokenFromReq } from '../../lib/_auth';
+import { resolveImageUrl, displayImageUrl } from '../../lib/_image';
 function uid() { return `pr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
 export default async function handler(req, res) {
   setCors(res);
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
           if (!isAdmin && p.status !== 'approved') return null;
           // Class, section and semester come from the student's account so projects can be grouped.
           const who = p.studentId ? await kvRequest(['HMGET', `student:${p.studentId}`, 'className', 'section', 'semester']).catch(() => []) : [];
-          return { id: p.id, studentId: p.studentId, studentName: p.studentName, title: p.title, description: p.description, tech: p.tech ? p.tech.split(',') : [], githubUrl: p.githubUrl, liveUrl: p.liveUrl, imageUrl: p.imageUrl, status: p.status, createdAt: Number(p.createdAt), className: who?.[0] || '', section: who?.[1] || '', semester: who?.[2] || '' };
+          return { id: p.id, studentId: p.studentId, studentName: p.studentName, title: p.title, description: p.description, tech: p.tech ? p.tech.split(',') : [], githubUrl: p.githubUrl, liveUrl: p.liveUrl, imageUrl: displayImageUrl(p.imageUrl), status: p.status, createdAt: Number(p.createdAt), className: who?.[0] || '', section: who?.[1] || '', semester: who?.[2] || '' };
         }));
         return res.status(200).json({ projects: projects.filter(Boolean) });
       } catch (err) {
@@ -41,7 +42,9 @@ export default async function handler(req, res) {
       const tech = (body.tech || '').trim().slice(0, 200);
       const githubUrl = (body.githubUrl || '').trim().slice(0, 300);
       const liveUrl = (body.liveUrl || '').trim().slice(0, 300);
-      const imageUrl = (body.imageUrl || '').trim().slice(0, 500);
+      const image = await resolveImageUrl((body.imageUrl || '').trim().slice(0, 500));
+      if (image.error) return res.status(400).json({ error: image.error });
+      const imageUrl = image.url;
       if (!title) return res.status(400).json({ error: 'Project title is required.' });
       if (!description) return res.status(400).json({ error: 'Description is required.' });
       const pid = uid();

@@ -15,6 +15,13 @@ function useApi(url, key) {
   return state;
 }
 
+// Shows the project picture, or the initials if there is no picture or it fails to load.
+function ProjectImage({ src, alt, fallback }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <span>{fallback}</span>;
+  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+}
+
 const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 function hue(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
 
@@ -113,7 +120,7 @@ export function StudentProjects() {
       {shown.map((p) => (
         <Tilt key={p.id} className="card proj">
           <div className="ph mono">
-            {p.imageUrl ? <img src={p.imageUrl} alt={p.title} loading="lazy" /> : <span>{initials(p.title || 'P')}</span>}
+            <ProjectImage src={p.imageUrl} alt={p.title} fallback={initials(p.title || 'P')} />
           </div>
           <div className="body lift">
             <span className="tag">by {p.studentName}</span>
