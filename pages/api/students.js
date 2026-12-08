@@ -17,9 +17,15 @@ export default async function handler(req, res) {
         if (!fields || !fields.length) return null;
         const s = {};
         for (let i = 0; i < fields.length; i += 2) s[fields[i]] = fields[i + 1];
+        const [hasPhoto, hasIdCard] = await Promise.all([
+          kvRequest(['EXISTS', `student:file:${sid}:photo`]).catch(() => 0),
+          kvRequest(['EXISTS', `student:file:${sid}:idcard`]).catch(() => 0),
+        ]);
         return {
           id: s.id, name: s.name, email: s.email, bio: s.bio, github: s.github, status: s.status, createdAt: Number(s.createdAt),
-          studentId: s.studentId || '', semester: s.semester || '', className: s.className || '', section: s.section || '', subjectName: s.subjectName || '', shift: s.shift || '',
+          studentId: s.studentId || '', semester: s.semester || '', className: s.className || '', section: s.section || '',
+          subjectName: s.subjectName || '', shift: s.shift || '', offeringId: s.offeringId || '',
+          hasPhoto: !!hasPhoto, hasIdCard: !!hasIdCard,
         };
       }));
       return res.status(200).json({ students: students.filter(Boolean) });
@@ -28,6 +34,15 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Could not load students.' });
     }
   }
+  // Uploaded images: GET /api/students/:id?file=photo|idcard (admin only).
+  if (req.method === 'GET') {
+    const file = req.query.file;
+    if (!['photo', 'idcard'].includes(file)) return res.status(400).json({ error: 'file must be photo or idcard.' });
+    const data = await kvRequest(['GET', `student:file:${id}:${file}`]).catch(() => null);
+    if (!data) return res.status(404).json({ error: 'No file uploaded.' });
+    return res.status(200).json({ data });
+  }
+
   if (req.method === 'PATCH') {
     const body = await readJsonBody(req);
     const action = body.action;

@@ -123,16 +123,20 @@
               <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option>
             </select>
           </div>
-          <div class="form-group"><label for="regClass">Class</label><input type="text" id="regClass" required maxlength="40" placeholder="e.g. BSCS-3-B"></div>
-          <div class="form-group"><label for="regSection">Section</label><input type="text" id="regSection" required maxlength="20" placeholder="e.g. B"></div>
-          <div class="form-group"><label for="regShift">Shift</label>
-            <select id="regShift" required>
-              <option value="">Select shift</option>
-              <option value="morning">Morning</option>
-              <option value="evening">Evening</option>
-            </select>
+          <div class="form-group"><label for="regOffering">Course</label>
+            <select id="regOffering" required disabled><option value="">Select semester first</option></select>
           </div>
-          <div class="form-group"><label for="regSubject">Subject name</label><input type="text" id="regSubject" required maxlength="100" placeholder="e.g. Data Structures"></div>
+          <div class="form-group"><label for="regSection">Section</label>
+            <select id="regSection" required disabled><option value="">Select course first</option></select>
+          </div>
+          <div class="form-group"><label for="regPhoto">Profile photo <span style="font-weight:400;color:var(--ink-dim)">(JPG, PNG or WebP, clear face photo)</span></label>
+            <input type="file" id="regPhoto" accept="image/jpeg,image/png,image/webp" required>
+            <img id="regPhotoPreview" alt="Profile photo preview" hidden style="margin-top:8px;width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #d1d5db;">
+          </div>
+          <div class="form-group"><label for="regIdCard">Student ID card <span style="font-weight:400;color:var(--ink-dim)">(photo of the front of your card)</span></label>
+            <input type="file" id="regIdCard" accept="image/jpeg,image/png,image/webp" required>
+            <img id="regIdCardPreview" alt="Student ID card preview" hidden style="margin-top:8px;width:100%;max-width:280px;border-radius:8px;border:1px solid #d1d5db;">
+          </div>
           <div class="form-group"><label for="regBio">Short bio <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><textarea id="regBio" placeholder="e.g. CS student at FAST Karachi, interested in web development." style="min-height:80px"></textarea></div>
           <div class="form-group"><label for="regGithub">GitHub URL <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><input type="url" id="regGithub" placeholder="https://github.com/yourname"></div>
           <div class="form-group"><label for="regLinkedin">LinkedIn URL <span style="font-weight:400;color:var(--ink-dim)">(optional)</span></label><input type="url" id="regLinkedin" placeholder="https://linkedin.com/in/yourname"></div>
@@ -308,36 +312,147 @@
     });
   })();
 
+  // --- Course picker: semester -> course -> section ---
+  var offeringsCache = null;
+  var coursesForSemester = [];
+
+  function loadOfferings() {
+    if (offeringsCache) return Promise.resolve(offeringsCache);
+    return fetch('/api/offerings')
+      .then(function(r){ return r.json(); })
+      .then(function(d){ offeringsCache = d.offerings || []; return offeringsCache; });
+  }
+
+  function resetSelect(sel, placeholder) {
+    sel.innerHTML = '';
+    var opt = document.createElement('option');
+    opt.value = ''; opt.textContent = placeholder;
+    sel.appendChild(opt);
+  }
+
+  function refreshCourses() {
+    var sem = document.getElementById('regSemester').value;
+    var courseSel = document.getElementById('regOffering');
+    var secSel = document.getElementById('regSection');
+    coursesForSemester = [];
+    resetSelect(courseSel, sem ? 'Select course' : 'Select semester first');
+    resetSelect(secSel, 'Select course first');
+    courseSel.disabled = !sem;
+    secSel.disabled = true;
+    if (!sem) return;
+    loadOfferings().then(function(list) {
+      coursesForSemester = list.filter(function(o){ return o.semester === sem; });
+      if (!coursesForSemester.length) { resetSelect(courseSel, 'No courses for this semester yet'); return; }
+      coursesForSemester.forEach(function(o) {
+        var opt = document.createElement('option');
+        opt.value = o.id;
+        opt.textContent = o.subject + ' | ' + o.className + ' | ' + (o.shift ? o.shift.charAt(0).toUpperCase() + o.shift.slice(1) : '') + ' shift';
+        courseSel.appendChild(opt);
+      });
+    }).catch(function(){ resetSelect(courseSel, 'Could not load courses'); });
+  }
+
+  function refreshSections() {
+    var courseId = document.getElementById('regOffering').value;
+    var secSel = document.getElementById('regSection');
+    var course = coursesForSemester.find(function(o){ return o.id === courseId; });
+    resetSelect(secSel, course ? 'Select section' : 'Select course first');
+    secSel.disabled = !course;
+    if (!course) return;
+    course.sections.forEach(function(s) {
+      var opt = document.createElement('option');
+      opt.value = s; opt.textContent = 'Section ' + s;
+      secSel.appendChild(opt);
+    });
+  }
+
+  document.getElementById('regSemester').addEventListener('change', refreshCourses);
+  document.getElementById('regOffering').addEventListener('change', refreshSections);
+
+  // --- Images: resized in the browser to JPEG so uploads stay small ---
+  function compressImage(file, maxSide, quality) {
+    return new Promise(function(resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function() {
+        var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('Could not read one of the images. Try a different file.')); };
+      img.src = url;
+    });
+  }
+
+  function previewFile(inputId, imgId) {
+    document.getElementById(inputId).addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      var img = document.getElementById(imgId);
+      if (!file) { img.hidden = true; img.removeAttribute('src'); return; }
+      img.src = URL.createObjectURL(file);
+      img.hidden = false;
+    });
+  }
+  previewFile('regPhoto', 'regPhotoPreview');
+  previewFile('regIdCard', 'regIdCardPreview');
+
   // --- Register ---
   document.getElementById('registerForm').addEventListener('submit', function(e) {
     e.preventDefault();
     var btn = document.getElementById('registerBtn');
-    btn.disabled = true; btn.textContent = 'Submitting...';
-    fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: document.getElementById('regName').value,
-        email: document.getElementById('regEmail').value,
-        password: document.getElementById('regPass').value,
-        bio: document.getElementById('regBio').value,
-        github: document.getElementById('regGithub').value,
-        linkedin: document.getElementById('regLinkedin').value,
-        studentId: document.getElementById('regStudentId').value,
-        semester: document.getElementById('regSemester').value,
-        className: document.getElementById('regClass').value,
-        section: document.getElementById('regSection').value,
-        subjectName: document.getElementById('regSubject').value,
-        shift: document.getElementById('regShift').value,
+    var photoFile = document.getElementById('regPhoto').files[0];
+    var idFile = document.getElementById('regIdCard').files[0];
+    if (!photoFile || !idFile) {
+      setStatus('registerStatus', 'Upload your profile photo and your student ID card.', false);
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Preparing images...';
+    Promise.all([compressImage(photoFile, 480, 0.8), compressImage(idFile, 1100, 0.7)])
+      .then(function(images) {
+        btn.textContent = 'Submitting...';
+        return fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('regName').value,
+            email: document.getElementById('regEmail').value,
+            password: document.getElementById('regPass').value,
+            bio: document.getElementById('regBio').value,
+            github: document.getElementById('regGithub').value,
+            linkedin: document.getElementById('regLinkedin').value,
+            studentId: document.getElementById('regStudentId').value,
+            semester: document.getElementById('regSemester').value,
+            offeringId: document.getElementById('regOffering').value,
+            section: document.getElementById('regSection').value,
+            photo: images[0],
+            idCard: images[1],
+          })
+        });
       })
-    })
-    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d}; }); })
-    .then(function(res) {
-      if (res.ok) { setStatus('registerStatus', res.d.message || 'Registered!', true); document.getElementById('registerForm').reset(); }
-      else { setStatus('registerStatus', res.d.error || 'Registration failed.', false); }
-    })
-    .catch(function(){ setStatus('registerStatus', 'Could not reach the server.', false); })
-    .finally(function(){ btn.disabled = false; btn.textContent = 'Submit Registration'; });
+      .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d}; }); })
+      .then(function(res) {
+        if (res.ok) {
+          setStatus('registerStatus', res.d.message || 'Registered!', true);
+          document.getElementById('registerForm').reset();
+          document.getElementById('regPhotoPreview').hidden = true;
+          document.getElementById('regIdCardPreview').hidden = true;
+          refreshCourses();
+        } else {
+          setStatus('registerStatus', res.d.error || 'Registration failed.', false);
+        }
+      })
+      .catch(function(err){
+        var msg = err && err.message && err.message.indexOf('Could not read') === 0 ? err.message : 'Could not reach the server.';
+        setStatus('registerStatus', msg, false);
+      })
+      .finally(function(){ btn.disabled = false; btn.textContent = 'Submit Registration'; });
   });
 
   // --- Image file preview + auto-upload intent ---
