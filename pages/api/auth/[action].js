@@ -153,6 +153,31 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, message: 'Your password has been updated.' });
   }
 
+  // ── delete account from the login screen ─────────────────────────────────
+  // Used by students who cannot log in (pending or rejected). Email and password
+  // are both required; the password is checked here regardless of status.
+  if (action === 'delete-account') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const body = await readJsonBody(req);
+    const email = (body.email || '').trim().toLowerCase();
+    const password = body.password || '';
+    if (!email || !password) return res.status(400).json({ error: 'Enter your email and password to delete the account.' });
+
+    const studentId = await kvRequest(['GET', `student:email:${email}`]).catch(() => null);
+    if (!studentId) return res.status(401).json({ error: 'Invalid email or password.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${studentId}`, 'passwordHash']).catch(() => null);
+    if (!storedHash || !verifyPassword(password, storedHash)) return res.status(401).json({ error: 'Invalid email or password.' });
+
+    try {
+      await deleteStudentAccount(studentId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not delete your account right now. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your account and its projects have been deleted.' });
+  }
+
   if (action === 'me') return res.status(405).json({ error: 'Method not allowed' });
   return res.status(404).json({ error: 'Not found.' });
 }

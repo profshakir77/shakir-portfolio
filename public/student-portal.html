@@ -102,6 +102,9 @@
           <div class="form-group"><label for="loginPass">Password</label><input type="password" id="loginPass" required autocomplete="current-password"></div>
           <button type="submit" class="form-submit" id="loginBtn">Log in</button>
           <p class="status-msg" id="loginStatus"></p>
+          <div id="loginDeleteWrap" hidden style="margin-top:10px">
+            <button type="button" class="btn btn-ghost danger-toggle" id="loginDeleteBtn">Delete this account</button>
+          </div>
         </form>
       </div>
 
@@ -234,14 +237,59 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value })
     })
-    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d}; }); })
+    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
     .then(function(res) {
       if (res.ok) { setToken(res.d.token); showDashboard(res.d.student); }
-      else { setStatus('loginStatus', res.d.error || 'Login failed.', false); }
+      else {
+        setStatus('loginStatus', res.d.error || 'Login failed.', false);
+        // Pending and rejected accounts can't log in, so offer deletion from here.
+        if (res.status === 403) document.getElementById('loginDeleteWrap').hidden = false;
+      }
     })
     .catch(function(){ setStatus('loginStatus', 'Could not reach the server.', false); })
     .finally(function(){ btn.disabled = false; btn.textContent = 'Log in'; });
   });
+
+  // Delete from the login screen: two clicks (first arms, second confirms).
+  (function () {
+    var delBtn = document.getElementById('loginDeleteBtn');
+    var armed = false;
+    delBtn.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        delBtn.textContent = 'Click again to permanently delete';
+        return;
+      }
+      var email = document.getElementById('loginEmail').value;
+      var password = document.getElementById('loginPass').value;
+      if (!email || !password) {
+        setStatus('loginStatus', 'Enter your email and password above, then click delete again.', false);
+        return;
+      }
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting...';
+      fetch('/api/auth/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,d:d}; }); })
+      .then(function(res) {
+        if (res.ok) {
+          document.getElementById('loginDeleteWrap').hidden = true;
+          document.getElementById('loginForm').reset();
+          setStatus('loginStatus', 'Your account has been deleted.', true);
+          return;
+        }
+        setStatus('loginStatus', res.d.error || 'Could not delete the account.', false);
+        delBtn.disabled = false; armed = false; delBtn.textContent = 'Delete this account';
+      })
+      .catch(function(){
+        setStatus('loginStatus', 'Could not reach the server.', false);
+        delBtn.disabled = false; armed = false; delBtn.textContent = 'Delete this account';
+      });
+    });
+  })();
 
   // --- Register ---
   document.getElementById('registerForm').addEventListener('submit', function(e) {
