@@ -37,6 +37,8 @@ export default async function handler(req, res) {
     if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-3-B).' });
     if (!section) return res.status(400).json({ error: 'Section is required.' });
     if (!subjectName) return res.status(400).json({ error: 'Subject name is required.' });
+    const shift = String(body.shift || '').trim().toLowerCase();
+    if (!['morning', 'evening'].includes(shift)) return res.status(400).json({ error: 'Choose morning or evening shift.' });
     if (!isValidEmail(email)) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
 
@@ -51,7 +53,7 @@ export default async function handler(req, res) {
       'id', id, 'name', name, 'email', email, 'passwordHash', passwordHash,
       'bio', bio, 'github', github, 'linkedin', linkedin,
       'studentId', studentId, 'semester', semester, 'className', className,
-      'section', section, 'subjectName', subjectName,
+      'section', section, 'subjectName', subjectName, 'shift', shift,
       'status', 'pending', 'createdAt', String(createdAt),
     ]);
     await kvRequest(['SET', `student:email:${email}`, id]);

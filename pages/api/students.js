@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         for (let i = 0; i < fields.length; i += 2) s[fields[i]] = fields[i + 1];
         return {
           id: s.id, name: s.name, email: s.email, bio: s.bio, github: s.github, status: s.status, createdAt: Number(s.createdAt),
-          studentId: s.studentId || '', semester: s.semester || '', className: s.className || '', section: s.section || '', subjectName: s.subjectName || '',
+          studentId: s.studentId || '', semester: s.semester || '', className: s.className || '', section: s.section || '', subjectName: s.subjectName || '', shift: s.shift || '',
         };
       }));
       return res.status(200).json({ students: students.filter(Boolean) });

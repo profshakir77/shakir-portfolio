@@ -351,6 +351,13 @@
   var studentQuery = '';
   var studentSemester = '';
   var studentSection = '';
+  var studentClass = '';
+  var studentShift = '';
+
+  function capitalise(s) {
+    s = String(s || '');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
 
   // Students sort by semester, then section, then roll number (numeric-aware).
   function compareRoll(a, b) {
@@ -362,9 +369,11 @@
   }
 
   function groupLabel(s) {
+    var cls = s.className || 'No class';
     var sem = s.semester ? 'Semester ' + s.semester : 'No semester';
     var sec = s.section ? 'Section ' + s.section : 'No section';
-    return sem + ' / ' + sec;
+    var shift = s.shift ? capitalise(s.shift) + ' shift' : 'No shift';
+    return [cls, sem, sec, shift].join(' / ');
   }
 
   // Fill the semester and section dropdowns from the values actually present.
@@ -374,6 +383,13 @@
       if (s.semester) sems[s.semester] = true;
       if (s.section) secs[s.section] = true;
     });
+    var clsSel = $('studentClass'), keepCls = studentClass;
+    var clss = {};
+    students.forEach(function (s) { if (s.className) clss[s.className] = true; });
+    clsSel.innerHTML = '<option value="">All classes</option>' + Object.keys(clss).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); })
+      .map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
+    clsSel.value = keepCls;
+
     var semSel = $('studentSemester'), secSel = $('studentSection');
     var keepSem = studentSemester, keepSec = studentSection;
     semSel.innerHTML = '<option value="">All semesters</option>' + Object.keys(sems).sort(function (a, b) { return a - b; })
@@ -402,6 +418,8 @@
       return;
     }
     var list = students.filter(function (s) {
+      if (studentClass && s.className !== studentClass) return false;
+      if (studentShift && s.shift !== studentShift) return false;
       if (studentSemester && String(s.semester) !== studentSemester) return false;
       if (studentSection && String(s.section) !== studentSection) return false;
       if (studentFilter !== 'all' && s.status !== studentFilter) return false;
@@ -432,6 +450,7 @@
                 s.studentId ? 'Roll no. ' + s.studentId : '',
                 s.semester ? 'Semester ' + s.semester : '',
                 s.className || '',
+                s.shift ? capitalise(s.shift) + ' shift' : '',
                 s.section ? 'Section ' + s.section : '',
                 s.subjectName ? 'Subject: ' + s.subjectName : '',
               ].filter(Boolean);
@@ -484,6 +503,14 @@
     renderStudents();
   });
 
+  $('studentClass').addEventListener('change', function (e) {
+    studentClass = e.target.value;
+    renderStudents();
+  });
+  $('studentShift').addEventListener('change', function (e) {
+    studentShift = e.target.value;
+    renderStudents();
+  });
   $('studentSemester').addEventListener('change', function (e) {
     studentSemester = e.target.value;
     renderStudents();

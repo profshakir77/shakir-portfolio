@@ -260,11 +260,19 @@
           <button type="button" data-filter="approved" aria-pressed="false">Approved <span class="n" data-count="approved">0</span></button>
           <button type="button" data-filter="rejected" aria-pressed="false">Rejected <span class="n" data-count="rejected">0</span></button>
         </div>
+        <select id="studentClass" class="filter-select" aria-label="Filter by class">
+          <option value="">All classes</option>
+        </select>
         <select id="studentSemester" class="filter-select" aria-label="Filter by semester">
           <option value="">All semesters</option>
         </select>
         <select id="studentSection" class="filter-select" aria-label="Filter by section">
           <option value="">All sections</option>
+        </select>
+        <select id="studentShift" class="filter-select" aria-label="Filter by shift">
+          <option value="">All shifts</option>
+          <option value="morning">Morning</option>
+          <option value="evening">Evening</option>
         </select>
         <div class="search">
           <input type="search" id="studentSearch" placeholder="Search name or email" aria-label="Search student accounts">
