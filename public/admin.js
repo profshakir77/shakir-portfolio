@@ -131,12 +131,13 @@
     loadLeads();
     loadStudents();
     loadCourses();
+    loadCertificates();
     loadAdminProjects();
     loadReviews();
     showPanel(panelFromHash());
   }
 
-  var PANELS = ['posts', 'estimates', 'courses', 'students', 'projects', 'reviews'];
+  var PANELS = ['posts', 'estimates', 'courses', 'students', 'projects', 'reviews', 'certificates'];
 
   function panelFromHash() {
     var h = (location.hash || '').replace('#', '');
@@ -684,6 +685,77 @@
         } else {
           status.style.color = '#ef4444';
           status.textContent = r.data.error || 'Could not add the course.';
+        }
+      })
+      .catch(function () {
+        status.style.color = '#ef4444';
+        status.textContent = 'Could not reach the server.';
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  // ---- Certificates -------------------------------------------------------
+  function loadCertificates() {
+    var list = $('certsList');
+    fetchJson('/api/certificates')
+      .then(function (r) {
+        if (!r.ok) throw new Error('certificates');
+        var items = r.data.certificates || [];
+        setCount('certCount', items.length);
+        if (!items.length) { list.innerHTML = '<p class="empty-note">No certificates created yet.</p>'; return; }
+        list.innerHTML = items.map(function (c) {
+          return '<div class="item">' +
+            '<div class="item-main"><h4>' + escapeHtml(c.studentName) + '</h4><p>' + escapeHtml(c.course) + ' &middot; ' + escapeHtml(c.date) + ' &middot; ID ' + escapeHtml(c.id) + '</p></div>' +
+            '<div class="item-actions"><a class="act" href="/api/certificates?id=' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener">Open</a> ' +
+            '<button type="button" class="act act-danger" data-cert-delete="' + escapeHtml(c.id) + '" data-name="' + escapeHtml(c.studentName) + '">Delete</button></div>' +
+            '</div>';
+        }).join('');
+      })
+      .catch(function () { list.innerHTML = '<p class="empty-note">Could not load certificates.</p>'; });
+  }
+
+  $('certsList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-cert-delete]');
+    if (!btn) return;
+    if (!confirm('Delete the certificate for ' + btn.dataset.name + '? Its link will stop working.')) return;
+    btn.disabled = true;
+    fetchJson('/api/certificates?id=' + encodeURIComponent(btn.dataset.certDelete), { method: 'DELETE' })
+      .then(function (r) {
+        if (r.ok) { toast('Certificate deleted.'); loadCertificates(); return; }
+        btn.disabled = false;
+        toast(r.data.error || 'Could not delete the certificate.', true);
+      })
+      .catch(function () { btn.disabled = false; toast('Could not reach the server.', true); });
+  });
+
+  $('certDate').value = new Date().toISOString().slice(0, 10);
+  $('certForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var status = $('certStatus');
+    var btn = $('certSubmitBtn');
+    var payload = {
+      studentName: $('certName').value.trim(),
+      course: $('certCourse').value.trim(),
+      issuer: $('certIssuer').value.trim(),
+      date: $('certDate').value,
+    };
+    btn.disabled = true;
+    fetchJson('/api/certificates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(function (r) {
+        if (r.ok) {
+          status.style.color = 'var(--brass)';
+          status.innerHTML = 'Certificate created. <a href="/api/certificates?id=' + encodeURIComponent(r.data.id) + '" target="_blank" rel="noopener">Open it</a> and choose Save as PDF.';
+          $('certForm').reset();
+          $('certIssuer').value = 'Shakir Hussain';
+          $('certDate').value = new Date().toISOString().slice(0, 10);
+          loadCertificates();
+        } else {
+          status.style.color = '#ef4444';
+          status.textContent = r.data.error || 'Could not create the certificate.';
         }
       })
       .catch(function () {
