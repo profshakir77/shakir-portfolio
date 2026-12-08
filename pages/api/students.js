@@ -1,4 +1,5 @@
 import { readJsonBody, kvRequest, checkAdminAuth, setCors } from '../../lib/_util';
+import { deleteStudentAccount } from '../../lib/_accounts';
 export default async function handler(req, res) {
   setCors(res);
   res.setHeader('Access-Control-Allow-Methods', 'GET, PATCH, DELETE, OPTIONS');
@@ -33,11 +34,14 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, status });
   }
   if (req.method === 'DELETE') {
-    const email = await kvRequest(['HGET', `student:${id}`, 'email']).catch(() => null);
-    await kvRequest(['DEL', `student:${id}`]);
-    if (email) await kvRequest(['DEL', `student:email:${email}`]);
-    await kvRequest(['ZREM', 'students', id]);
-    return res.status(200).json({ ok: true });
+    try {
+      const exists = await kvRequest(['EXISTS', `student:${id}`]);
+      if (!exists) return res.status(404).json({ error: 'Account not found.' });
+      await deleteStudentAccount(id);
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not delete that account.' });
+    }
   }
   return res.status(405).json({ error: 'Method not allowed' });
 }

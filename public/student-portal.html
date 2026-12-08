@@ -22,6 +22,12 @@
   .status-msg { font-size: 13.5px; margin-top: 12px; }
   .status-ok { color: #16a34a; }
   .status-err { color: #ef4444; }
+  .danger-card { border-color: #fecaca; }
+  .danger-toggle { color: #b91c1c; border-color: #fca5a5; }
+  .danger-toggle:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+  .danger-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .danger-submit { background: #b91c1c; color: #fff; }
+  #deleteForm[hidden], #deleteToggle[hidden] { display: none; }
 
   /* Dashboard */
   #dashSection { display: none; }
@@ -152,6 +158,21 @@
       <div class="portal-card" style="margin-bottom:24px">
         <h2>My Submissions</h2>
         <div id="myProjects"><p style="color:var(--ink-dim);font-size:13.5px">Loading...</p></div>
+      </div>
+
+      <!-- Delete account (two steps: reveal, then confirm with password) -->
+      <div class="portal-card danger-card" style="margin-bottom:24px">
+        <h2>Delete my account</h2>
+        <p class="hint">This permanently removes your login and every project you have submitted. It cannot be undone.</p>
+        <button type="button" class="btn btn-ghost danger-toggle" id="deleteToggle">Delete my account</button>
+        <form id="deleteForm" hidden novalidate>
+          <div class="form-group"><label for="deletePass">Confirm with your password</label><input type="password" id="deletePass" required autocomplete="current-password"></div>
+          <div class="danger-actions">
+            <button type="submit" class="form-submit danger-submit" id="deleteBtn">Permanently delete account</button>
+            <button type="button" class="btn btn-ghost" id="deleteCancel">Keep my account</button>
+          </div>
+          <p class="status-msg" id="deleteStatus" role="status"></p>
+        </form>
       </div>
 
       <button class="btn btn-ghost" id="logoutBtn">Log out</button>
@@ -347,6 +368,65 @@
   document.getElementById('logoutBtn').addEventListener('click', function() {
     clearToken(); location.reload();
   });
+
+  // --- Delete account ---
+  // The password is re-checked on the server, so a leftover session token alone can't delete the account.
+  (function () {
+    var toggle = document.getElementById('deleteToggle');
+    var form = document.getElementById('deleteForm');
+    var pass = document.getElementById('deletePass');
+    var btn = document.getElementById('deleteBtn');
+    var status = document.getElementById('deleteStatus');
+
+    function setDeleteStatus(ok, msg) {
+      status.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+      status.textContent = msg;
+    }
+
+    toggle.addEventListener('click', function () {
+      form.hidden = false;
+      toggle.hidden = true;
+      pass.focus();
+    });
+
+    document.getElementById('deleteCancel').addEventListener('click', function () {
+      form.hidden = true;
+      toggle.hidden = false;
+      pass.value = '';
+      status.textContent = '';
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!pass.value) { setDeleteStatus(false, 'Enter your password to confirm.'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      fetch('/api/auth/me', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ password: pass.value }),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (res) {
+          if (res.ok) {
+            clearToken();
+            setDeleteStatus(true, 'Your account has been deleted. Goodbye.');
+            setTimeout(function () { location.reload(); }, 1500);
+            return;
+          }
+          setDeleteStatus(false, res.data.error || 'Could not delete your account.');
+          btn.disabled = false;
+          btn.textContent = 'Permanently delete account';
+        })
+        .catch(function () {
+          setDeleteStatus(false, 'Could not reach the server. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Permanently delete account';
+        });
+    });
+  })();
 
   // Auto-login if token is present
   if (getToken()) {

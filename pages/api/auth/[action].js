@@ -4,10 +4,11 @@
 //   GET  /api/auth/me        -> return current student from JWT
 import { readJsonBody, kvRequest, isValidEmail, setCors } from '../../../lib/_util';
 import { verifyPassword, signJWT, hashPassword, verifyJWT, getTokenFromReq } from '../../../lib/_auth';
+import { deleteStudentAccount } from '../../../lib/_accounts';
 
 export default async function handler(req, res) {
   setCors(res);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Password');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
@@ -85,9 +86,7 @@ export default async function handler(req, res) {
   }
 
   // ── me ────────────────────────────────────────────────────────────────────
-  if (action === 'me') {
-    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-
+  if (action === 'me' && req.method === 'GET') {
     const token = getTokenFromReq(req);
     const payload = verifyJWT(token);
     if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
@@ -103,5 +102,29 @@ export default async function handler(req, res) {
     });
   }
 
+  // ── delete my account ─────────────────────────────────────────────────────
+  // A student removes their own account. The current password is required so
+  // a stolen session token alone cannot delete the account.
+  if (action === 'me' && req.method === 'DELETE') {
+    const payload = verifyJWT(getTokenFromReq(req));
+    if (!payload) return res.status(401).json({ error: 'Not authenticated.' });
+
+    const body = await readJsonBody(req);
+    const password = body.password || '';
+    if (!password) return res.status(400).json({ error: 'Enter your password to confirm.' });
+
+    const storedHash = await kvRequest(['HGET', `student:${payload.id}`, 'passwordHash']).catch(() => null);
+    if (!storedHash) return res.status(404).json({ error: 'Account not found.' });
+    if (!verifyPassword(password, storedHash)) return res.status(401).json({ error: 'That password is not correct.' });
+
+    try {
+      await deleteStudentAccount(payload.id);
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not delete your account right now. Please try again.' });
+    }
+    return res.status(200).json({ ok: true, message: 'Your account and its projects have been deleted.' });
+  }
+
+  if (action === 'me') return res.status(405).json({ error: 'Method not allowed' });
   return res.status(404).json({ error: 'Not found.' });
 }
