@@ -106,6 +106,20 @@
             <button type="button" class="btn btn-ghost danger-toggle" id="loginDeleteBtn">Delete this account</button>
           </div>
         </form>
+        <p style="margin-top:14px"><button type="button" id="forgotToggle" style="background:none;border:none;padding:0;color:var(--accent-ink);font-weight:600;cursor:pointer">Forgot your password?</button></p>
+        <form id="forgotForm" novalidate hidden>
+          <p class="hint">Enter the email you registered with. We will send a link to choose a new password.</p>
+          <div class="form-group"><label for="forgotEmail">Email</label><input type="email" id="forgotEmail" required autocomplete="email"></div>
+          <button type="submit" class="form-submit" id="forgotBtn">Send reset link</button>
+          <p class="status-msg" id="forgotStatus"></p>
+        </form>
+        <form id="resetForm" novalidate hidden>
+          <p class="hint">Choose a new password. It must be at least 8 characters.</p>
+          <div class="form-group"><label for="resetPass">New password</label><input type="password" id="resetPass" required autocomplete="new-password"></div>
+          <div class="form-group"><label for="resetPass2">Confirm new password</label><input type="password" id="resetPass2" required autocomplete="new-password"></div>
+          <button type="submit" class="form-submit" id="resetBtn">Set new password</button>
+          <p class="status-msg" id="resetStatus"></p>
+        </form>
       </div>
 
       <!-- Register form -->
@@ -269,6 +283,62 @@
     })
     .catch(function(){ setStatus('loginStatus', 'Could not reach the server.', false); })
     .finally(function(){ btn.disabled = false; btn.textContent = 'Log in'; });
+  });
+
+  // --- Forgot password and reset from the emailed link ---
+  var resetToken = new URLSearchParams(window.location.search).get('reset');
+  if (resetToken) {
+    document.getElementById('loginForm').hidden = true;
+    document.getElementById('forgotToggle').hidden = true;
+    document.getElementById('resetForm').hidden = false;
+  }
+  document.getElementById('forgotToggle').addEventListener('click', function() {
+    var f = document.getElementById('forgotForm');
+    f.hidden = !f.hidden;
+  });
+  document.getElementById('forgotForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('forgotBtn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    fetch('/api/auth/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('forgotEmail').value })
+    })
+    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); })
+    .then(function(res) {
+      setStatus('forgotStatus', res.d.message || res.d.error || 'Something went wrong.', res.ok);
+    })
+    .catch(function(){ setStatus('forgotStatus', 'Could not reach the server.', false); })
+    .finally(function(){ btn.disabled = false; btn.textContent = 'Send reset link'; });
+  });
+  document.getElementById('resetForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var pass = document.getElementById('resetPass').value;
+    if (pass !== document.getElementById('resetPass2').value) {
+      setStatus('resetStatus', 'The two passwords do not match.', false);
+      return;
+    }
+    var btn = document.getElementById('resetBtn');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    fetch('/api/auth/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, newPassword: pass })
+    })
+    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); })
+    .then(function(res) {
+      setStatus('resetStatus', res.d.message || res.d.error || 'Something went wrong.', res.ok);
+      if (res.ok) {
+        history.replaceState(null, '', window.location.pathname);
+        document.getElementById('resetForm').hidden = true;
+        document.getElementById('loginForm').hidden = false;
+        document.getElementById('forgotToggle').hidden = false;
+        resetToken = null;
+      }
+    })
+    .catch(function(){ setStatus('resetStatus', 'Could not reach the server.', false); })
+    .finally(function(){ btn.disabled = false; btn.textContent = 'Set new password'; });
   });
 
   // Delete from the login screen: two clicks (first arms, second confirms).
