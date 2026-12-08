@@ -658,3 +658,15 @@ section>.wrap{position:relative;z-index:1}
 .cert-body h3{font-size:17px;line-height:1.35;margin:0 0 8px;color:var(--text)}
 .cert-org{margin:0;font-weight:600;color:var(--accent-ink)}
 .cert-date{margin:4px 0 0;font-size:14px;color:var(--muted)}
+
+/* Journey timeline */
+.journey{list-style:none;margin:0;padding:0;max-width:820px;position:relative}
+.journey li{display:grid;grid-template-columns:56px 1fr;gap:22px;position:relative;padding-bottom:36px}
+.journey li:last-child{padding-bottom:0}
+.journey li::before{content:"";position:absolute;left:27px;top:58px;bottom:0;width:1px;background:var(--line)}
+.journey li:last-child::before{display:none}
+.jn{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font:600 14px var(--sans);color:var(--accent)}
+.jmeta{font:500 14px var(--sans);color:var(--muted)}
+.jmeta b{color:var(--body);font-weight:600}
+.journey h3{font-size:20px;margin:6px 0}
+.journey p{color:var(--muted);margin:0}
