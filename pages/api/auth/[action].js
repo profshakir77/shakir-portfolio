@@ -25,8 +25,18 @@ export default async function handler(req, res) {
     const bio = (body.bio || '').trim().slice(0, 400);
     const github = (body.github || '').trim().slice(0, 200);
     const linkedin = (body.linkedin || '').trim().slice(0, 200);
+    const studentId = String(body.studentId || '').trim().slice(0, 30);
+    const semester = String(body.semester || '').trim();
+    const className = String(body.className || '').trim().slice(0, 40);
+    const section = String(body.section || '').trim().slice(0, 20);
+    const subjectName = String(body.subjectName || '').trim().slice(0, 100);
 
     if (!name || name.length < 2) return res.status(400).json({ error: 'Name is required (min 2 chars).' });
+    if (!studentId) return res.status(400).json({ error: 'Student ID is required.' });
+    if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Choose a semester from 1 to 8.' });
+    if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-3-B).' });
+    if (!section) return res.status(400).json({ error: 'Section is required.' });
+    if (!subjectName) return res.status(400).json({ error: 'Subject name is required.' });
     if (!isValidEmail(email)) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
 
@@ -40,6 +50,8 @@ export default async function handler(req, res) {
     await kvRequest(['HSET', `student:${id}`,
       'id', id, 'name', name, 'email', email, 'passwordHash', passwordHash,
       'bio', bio, 'github', github, 'linkedin', linkedin,
+      'studentId', studentId, 'semester', semester, 'className', className,
+      'section', section, 'subjectName', subjectName,
       'status', 'pending', 'createdAt', String(createdAt),
     ]);
     await kvRequest(['SET', `student:email:${email}`, id]);

@@ -390,6 +390,16 @@
           '<div class="item-main">' +
             '<h4>' + escapeHtml(s.name) + '</h4>' +
             '<p>' + meta + (s.createdAt ? ' &middot; joined ' + fmtDate(s.createdAt) : '') + '</p>' +
+            (function () {
+              var academic = [
+                s.studentId ? 'ID ' + s.studentId : '',
+                s.semester ? 'Semester ' + s.semester : '',
+                s.className || '',
+                s.section ? 'Section ' + s.section : '',
+                s.subjectName ? 'Subject: ' + s.subjectName : '',
+              ].filter(Boolean);
+              return academic.length ? '<p class="item-note" style="margin-top:4px">' + escapeHtml(academic.join(' / ')) + '</p>' : '';
+            })() +
             (s.bio ? '<p class="item-note" style="margin-top:6px">' + escapeHtml(s.bio) + '</p>' : '') +
           '</div>' +
           '<div class="item-side">' +
