@@ -130,6 +130,7 @@
     loadPosts();
     loadLeads();
     loadStudents();
+    loadCourses();
     loadAdminProjects();
     loadReviews();
   }
@@ -353,6 +354,7 @@
   var studentSection = '';
   var studentClass = '';
   var studentShift = '';
+  var studentCourse = '';
 
   function capitalise(s) {
     s = String(s || '');
@@ -383,6 +385,18 @@
       if (s.semester) sems[s.semester] = true;
       if (s.section) secs[s.section] = true;
     });
+    var courseSel = $('studentCourse'), keepCourse = studentCourse;
+    var coursesSeen = {};
+    students.forEach(function (s) {
+      if (!s.subjectName) return;
+      coursesSeen[[s.subjectName, s.className, s.shift].join('|')] =
+        s.subjectName + ' | ' + (s.className || '') + ' | ' + capitalise(s.shift || '') + ' shift';
+    });
+    var courseKeys = Object.keys(coursesSeen).sort(function (a, b) { return coursesSeen[a].localeCompare(coursesSeen[b]); });
+    courseSel.innerHTML = '<option value="">All courses</option>' + courseKeys
+      .map(function (k) { return '<option value="' + escapeHtml(k) + '">' + escapeHtml(coursesSeen[k]) + '</option>'; }).join('');
+    courseSel.value = keepCourse;
+
     var clsSel = $('studentClass'), keepCls = studentClass;
     var clss = {};
     students.forEach(function (s) { if (s.className) clss[s.className] = true; });
@@ -418,6 +432,7 @@
       return;
     }
     var list = students.filter(function (s) {
+      if (studentCourse && [s.subjectName, s.className, s.shift].join('|') !== studentCourse) return false;
       if (studentClass && s.className !== studentClass) return false;
       if (studentShift && s.shift !== studentShift) return false;
       if (studentSemester && String(s.semester) !== studentSemester) return false;
@@ -440,10 +455,12 @@
       var actions = '';
       if (s.status !== 'approved') actions += '<button type="button" class="act act-approve" data-act="approve" data-id="' + id + '">Approve</button>';
       if (s.status !== 'rejected') actions += '<button type="button" class="act act-reject" data-act="reject" data-id="' + id + '">' + (s.status === 'approved' ? 'Revoke' : 'Reject') + '</button>';
+      if (s.hasIdCard) actions += '<button type="button" class="act" data-act="view-id" data-id="' + id + '" data-name="' + escapeHtml(s.name) + '">ID card</button>';
       actions += '<button type="button" class="act act-danger" data-act="delete-student" data-id="' + id + '" data-name="' + escapeHtml(s.name) + '" data-email="' + email + '">Delete</button>';
       return (
         '<div class="item">' +
           '<label class="row-select"><input type="checkbox" class="row-check" data-id="' + id + '"' + (selectedStudents[s.id] ? ' checked' : '') + ' aria-label="Select ' + escapeHtml(s.name) + '"></label>' +
+          '<img class="avatar" data-photo-id="' + id + '"' + (s.hasPhoto ? '' : ' hidden') + ' alt="">' +
           '<div class="item-main">' +
             '<h4>' + escapeHtml(s.name) + '</h4>' +
             '<p>' + meta + (s.createdAt ? ' &middot; joined ' + fmtDate(s.createdAt) : '') + '</p>' +
@@ -482,6 +499,7 @@
     });
     studentsListEl.innerHTML = html;
     updateBulkBar();
+    loadAvatars();
   }
 
   function loadStudents() {
@@ -543,6 +561,131 @@
 
   $('studentSearch').addEventListener('input', function (e) {
     studentQuery = e.target.value;
+    renderStudents();
+  });
+
+  // ---- Student photos and ID cards ---------------------------------------------
+  // Images are fetched with the admin password, then shown from the returned data URL.
+  function loadAvatars() {
+    studentsListEl.querySelectorAll('img.avatar[data-photo-id]:not([hidden])').forEach(function (img) {
+      if (img.dataset.loaded) return;
+      img.dataset.loaded = '1';
+      fetchJson('/api/students/' + encodeURIComponent(img.dataset.photoId) + '?file=photo')
+        .then(function (r) {
+          if (r.ok && r.data.data) img.src = r.data.data;
+          else img.hidden = true;
+        })
+        .catch(function () { img.hidden = true; });
+    });
+  }
+
+  function viewIdCard(btn) {
+    btn.disabled = true;
+    fetchJson('/api/students/' + encodeURIComponent(btn.dataset.id) + '?file=idcard')
+      .then(function (r) {
+        btn.disabled = false;
+        if (!r.ok || !r.data.data) { toast('No ID card uploaded for this account.', true); return; }
+        $('imageDialogTitle').textContent = 'ID card: ' + btn.dataset.name;
+        $('imageDialogImg').src = r.data.data;
+        $('imageDialog').showModal();
+      })
+      .catch(function () { btn.disabled = false; toast('Could not load the ID card.', true); });
+  }
+
+  // ---- Courses ----------------------------------------------------------------
+  var coursesListEl = $('coursesList');
+  var courses = [];
+
+  function loadCourses() {
+    fetchJson('/api/offerings')
+      .then(function (r) {
+        if (!r.ok) throw new Error('courses');
+        courses = r.data.offerings || [];
+        setCount('courseCount', courses.length);
+        renderCourses();
+      })
+      .catch(function () { showListError(coursesListEl, 'Could not load courses.', loadCourses); });
+  }
+
+  function renderCourses() {
+    if (!courses.length) {
+      coursesListEl.innerHTML = '<p class="empty-note">No courses yet. Add one above so students can choose it when they register.</p>';
+      return;
+    }
+    coursesListEl.innerHTML = courses.map(function (c) {
+      var id = escapeHtml(c.id);
+      return (
+        '<div class="item">' +
+          '<div class="item-main">' +
+            '<h4>' + escapeHtml(c.subject) + '</h4>' +
+            '<p class="course-meta">' + escapeHtml(c.className) + ' &middot; Semester ' + escapeHtml(c.semester) + ' &middot; ' + escapeHtml(capitalise(c.shift)) + ' shift</p>' +
+            '<p class="course-meta">Sections: ' + escapeHtml((c.sections || []).join(', ')) + '</p>' +
+          '</div>' +
+          '<div class="item-actions"><button type="button" class="act act-danger" data-act="delete-course" data-id="' + id + '" data-name="' + escapeHtml(c.subject + ' (' + c.className + ')') + '">Delete</button></div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  $('courseForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var status = $('courseStatus');
+    var btn = $('courseSubmitBtn');
+    var payload = {
+      subject: $('courseSubject').value.trim(),
+      className: $('courseClass').value.trim(),
+      shift: $('courseShift').value,
+      semester: $('courseSemester').value,
+      sections: $('courseSections').value,
+    };
+    btn.disabled = true;
+    fetchJson('/api/offerings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(function (r) {
+        if (r.ok) {
+          status.style.color = 'var(--brass)';
+          status.textContent = 'Course added.';
+          toast('Course added.');
+          $('courseForm').reset();
+          loadCourses();
+        } else {
+          status.style.color = '#ef4444';
+          status.textContent = r.data.error || 'Could not add the course.';
+        }
+      })
+      .catch(function () {
+        status.style.color = '#ef4444';
+        status.textContent = 'Could not reach the server.';
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  coursesListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act="delete-course"]');
+    if (!btn) return;
+    confirmAction({
+      title: 'Delete this course?',
+      message: btn.dataset.name + ' will be removed from the registration list. Students who already registered under it keep their details.',
+      confirmText: 'Delete course',
+      danger: true,
+    }).then(function (ok) {
+      if (!ok) return;
+      setBusy(btn, true);
+      authedFetch('/api/offerings?id=' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' })
+        .then(function (res) {
+          if (res.ok) { toast('Course deleted.'); loadCourses(); return; }
+          setBusy(btn, false);
+          toast('Could not delete the course.', true);
+        })
+        .catch(function () { setBusy(btn, false); toast('Could not reach the server.', true); });
+    });
+  });
+
+  $('studentCourse').addEventListener('change', function (e) {
+    studentCourse = e.target.value;
     renderStudents();
   });
 
@@ -679,6 +822,7 @@
     if (!btn) return;
     if (btn.dataset.act === 'delete-student') deleteStudent(btn);
     else if (btn.dataset.act === 'approve' || btn.dataset.act === 'reject') updateStudent(btn, btn.dataset.act);
+    else if (btn.dataset.act === 'view-id') viewIdCard(btn);
   });
 
   // ---- Student projects ---------------------------------------------------

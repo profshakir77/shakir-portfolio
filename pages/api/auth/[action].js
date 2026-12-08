@@ -27,18 +27,36 @@ export default async function handler(req, res) {
     const linkedin = (body.linkedin || '').trim().slice(0, 200);
     const studentId = String(body.studentId || '').trim().slice(0, 30);
     const semester = String(body.semester || '').trim();
-    const className = String(body.className || '').trim().slice(0, 40);
-    const section = String(body.section || '').trim().slice(0, 20);
-    const subjectName = String(body.subjectName || '').trim().slice(0, 100);
+    const offeringId = String(body.offeringId || '').trim().slice(0, 60);
+    const section = String(body.section || '').trim().toUpperCase().slice(0, 10);
+    const photo = String(body.photo || '');
+    const idCard = String(body.idCard || '');
+    const imagePattern = /^data:image\/(jpeg|png|webp);base64,/;
 
     if (!name || name.length < 2) return res.status(400).json({ error: 'Name is required (min 2 chars).' });
-    if (!studentId) return res.status(400).json({ error: 'Student ID is required.' });
+    if (!studentId) return res.status(400).json({ error: 'Student ID (roll number) is required.' });
     if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Choose a semester from 1 to 8.' });
-    if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-3-B).' });
-    if (!section) return res.status(400).json({ error: 'Section is required.' });
-    if (!subjectName) return res.status(400).json({ error: 'Subject name is required.' });
-    const shift = String(body.shift || '').trim().toLowerCase();
-    if (!['morning', 'evening'].includes(shift)) return res.status(400).json({ error: 'Choose morning or evening shift.' });
+    if (!offeringId) return res.status(400).json({ error: 'Choose your course.' });
+    if (!section) return res.status(400).json({ error: 'Choose your section.' });
+
+    // Class, subject and shift come from the course the admin created, never from free text.
+    const offFields = await kvRequest(['HGETALL', `offering:${offeringId}`]).catch(() => null);
+    if (!offFields || !offFields.length) return res.status(400).json({ error: 'That course is no longer available. Refresh the page and choose again.' });
+    const off = {};
+    for (let i = 0; i < offFields.length; i += 2) off[offFields[i]] = offFields[i + 1];
+    if (off.semester !== semester) return res.status(400).json({ error: 'That course is not offered in the semester you chose.' });
+    let offSections = [];
+    try { offSections = JSON.parse(off.sections || '[]'); } catch (e) { offSections = []; }
+    if (!offSections.includes(section)) return res.status(400).json({ error: 'Choose a section offered for that course.' });
+    const className = off.className || '';
+    const subjectName = off.subject || '';
+    const shift = off.shift || '';
+
+    if (!imagePattern.test(photo)) return res.status(400).json({ error: 'Upload a profile photo (JPG, PNG or WebP).' });
+    if (!imagePattern.test(idCard)) return res.status(400).json({ error: 'Upload a photo of your student ID card (JPG, PNG or WebP).' });
+    if (photo.length > 300000) return res.status(400).json({ error: 'Profile photo is too large. Choose a smaller image.' });
+    if (idCard.length > 700000) return res.status(400).json({ error: 'ID card photo is too large. Choose a smaller image.' });
+
     if (!isValidEmail(email)) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
 
@@ -54,8 +72,12 @@ export default async function handler(req, res) {
       'bio', bio, 'github', github, 'linkedin', linkedin,
       'studentId', studentId, 'semester', semester, 'className', className,
       'section', section, 'subjectName', subjectName, 'shift', shift,
+      'offeringId', offeringId,
       'status', 'pending', 'createdAt', String(createdAt),
     ]);
+    // Images live under their own keys so the account record stays small.
+    await kvRequest(['SET', `student:file:${id}:photo`, photo]);
+    await kvRequest(['SET', `student:file:${id}:idcard`, idCard]);
     await kvRequest(['SET', `student:email:${email}`, id]);
     await kvRequest(['ZADD', 'students', String(createdAt), id]);
 
