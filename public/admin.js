@@ -431,6 +431,7 @@
       return;
     }
     list.sort(compareRoll);
+    visibleStudentIds = list.map(function (s) { return s.id; });
     var rowHtml = function (s) {
       var id = escapeHtml(s.id);
       var email = escapeHtml(s.email);
@@ -442,6 +443,7 @@
       actions += '<button type="button" class="act act-danger" data-act="delete-student" data-id="' + id + '" data-name="' + escapeHtml(s.name) + '" data-email="' + email + '">Delete</button>';
       return (
         '<div class="item">' +
+          '<label class="row-select"><input type="checkbox" class="row-check" data-id="' + id + '"' + (selectedStudents[s.id] ? ' checked' : '') + ' aria-label="Select ' + escapeHtml(s.name) + '"></label>' +
           '<div class="item-main">' +
             '<h4>' + escapeHtml(s.name) + '</h4>' +
             '<p>' + meta + (s.createdAt ? ' &middot; joined ' + fmtDate(s.createdAt) : '') + '</p>' +
@@ -479,6 +481,7 @@
       html += rowHtml(s);
     });
     studentsListEl.innerHTML = html;
+    updateBulkBar();
   }
 
   function loadStudents() {
@@ -488,6 +491,7 @@
         students = r.data.students || [];
         updateStudentCounts();
         populateStudentFilters();
+        renderInsights();
         renderStudents();
       })
       .catch(function () { showListError(studentsListEl, 'Could not load student accounts.', loadStudents); });
@@ -500,6 +504,23 @@
     document.querySelectorAll('#studentFilters button').forEach(function (b) {
       b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
     });
+    renderStudents();
+  });
+
+  $('selectAllVisible').addEventListener('change', function (e) {
+    visibleStudentIds.forEach(function (id) { selectedStudents[id] = e.target.checked; });
+    renderStudents();
+  });
+  studentsListEl.addEventListener('change', function (e) {
+    var cb = e.target.closest('input.row-check');
+    if (!cb) return;
+    selectedStudents[cb.dataset.id] = cb.checked;
+    updateBulkBar();
+  });
+  $('bulkApprove').addEventListener('click', function () { applyBulk('approve'); });
+  $('bulkReject').addEventListener('click', function () { applyBulk('reject'); });
+  $('bulkClear').addEventListener('click', function () {
+    selectedStudents = {};
     renderStudents();
   });
 
@@ -524,6 +545,86 @@
     studentQuery = e.target.value;
     renderStudents();
   });
+
+  // ---- Bulk selection ---------------------------------------------------------
+  var selectedStudents = {};
+  var visibleStudentIds = [];
+
+  function updateBulkBar() {
+    var known = {};
+    students.forEach(function (s) { known[s.id] = true; });
+    var ids = Object.keys(selectedStudents).filter(function (id) { return selectedStudents[id] && known[id]; });
+    $('bulkCount').textContent = ids.length + ' selected';
+    $('bulkBar').hidden = ids.length === 0;
+    var all = $('selectAllVisible');
+    if (all) {
+      all.checked = visibleStudentIds.length > 0 && visibleStudentIds.every(function (id) { return !!selectedStudents[id]; });
+    }
+  }
+
+  function setBulkBusy(on) {
+    ['bulkApprove', 'bulkReject', 'bulkClear'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.disabled = on;
+    });
+  }
+
+  // Applies one action to every selected account that isn't already in that state, one request at a time.
+  function applyBulk(action) {
+    var targets = students.filter(function (s) {
+      return selectedStudents[s.id] && (action === 'approve' ? s.status !== 'approved' : s.status !== 'rejected');
+    });
+    if (!targets.length) {
+      toast('Nothing to change in the selection.', true);
+      return;
+    }
+    var done = 0, failed = 0;
+    setBulkBusy(true);
+    targets.reduce(function (chain, s) {
+      return chain.then(function () {
+        return authedFetch('/api/students/' + encodeURIComponent(s.id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: action }),
+        })
+          .then(function (res) { if (res.ok) done++; else failed++; })
+          .catch(function () { failed++; });
+      });
+    }, Promise.resolve()).then(function () {
+      setBulkBusy(false);
+      selectedStudents = {};
+      var noun = done === 1 ? 'account' : 'accounts';
+      toast((action === 'approve' ? 'Approved ' : 'Rejected ') + done + ' ' + noun + (failed ? '. ' + failed + ' could not be updated.' : '.'), failed > 0);
+      loadStudents();
+    });
+  }
+
+  // Class table: totals, pending, approved, and shift counts per class.
+  function renderInsights() {
+    var box = $('studentInsights');
+    if (!box) return;
+    if (!students.length) { box.innerHTML = ''; return; }
+    var rows = {};
+    students.forEach(function (s) {
+      var key = s.className || 'No class';
+      var r = rows[key] || (rows[key] = { total: 0, pending: 0, approved: 0, morning: 0, evening: 0 });
+      r.total++;
+      if (s.status === 'pending' || s.status === 'approved') r[s.status]++;
+      if (s.shift === 'morning') r.morning++;
+      if (s.shift === 'evening') r.evening++;
+    });
+    var keys = Object.keys(rows).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+    box.innerHTML =
+      '<div class="insights-wrap"><table class="insights-table"><thead><tr>' +
+        '<th>Class</th><th>Total</th><th>Pending</th><th>Approved</th><th>Morning</th><th>Evening</th>' +
+      '</tr></thead><tbody>' +
+      keys.map(function (k) {
+        var r = rows[k];
+        return '<tr><td>' + escapeHtml(k) + '</td><td>' + r.total + '</td><td>' + r.pending + '</td><td>' + r.approved +
+          '</td><td>' + r.morning + '</td><td>' + r.evening + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
 
   function updateStudent(btn, action) {
     setBusy(btn, true);
