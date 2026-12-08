@@ -55,11 +55,21 @@ export default async function handler(req, res) {
       if (!fields || !fields.length) return res.status(400).json({ error: 'Choose a course to assign.' });
       const o = {};
       for (let i = 0; i < fields.length; i += 2) o[fields[i]] = fields[i + 1];
+      let offeringSections = [];
+      try { offeringSections = JSON.parse(o.sections || '[]'); } catch (e) { offeringSections = []; }
+      // Keep the student's section if the course has it, use the section sent, or use the
+      // course's only section. Otherwise leave it empty so the admin can choose.
+      const current = String((await kvRequest(['HGET', `student:${id}`, 'section']).catch(() => '')) || '');
+      const requested = String(body.section || '').trim().toUpperCase();
+      let section = '';
+      if (requested && offeringSections.includes(requested)) section = requested;
+      else if (offeringSections.includes(current)) section = current;
+      else if (offeringSections.length === 1) section = offeringSections[0];
       await kvRequest(['HSET', `student:${id}`,
         'className', o.className, 'subjectName', o.subject, 'semester', o.semester,
-        'shift', o.shift, 'offeringId', offeringId,
+        'shift', o.shift, 'offeringId', offeringId, 'section', section,
       ]);
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, section });
     }
 
     if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'action must be approve or reject.' });
