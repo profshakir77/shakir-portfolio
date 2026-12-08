@@ -2,7 +2,8 @@
 //   POST /api/auth/register  -> create pending student account
 //   POST /api/auth/login     -> verify credentials, return JWT
 //   GET  /api/auth/me        -> return current student from JWT
-import { readJsonBody, kvRequest, isValidEmail, setCors } from '../../../lib/_util';
+import { randomBytes, createHash } from 'crypto';
+import { readJsonBody, kvRequest, isValidEmail, setCors, sendEmail } from '../../../lib/_util';
 import { verifyPassword, signJWT, hashPassword, verifyJWT, getTokenFromReq } from '../../../lib/_auth';
 import { deleteStudentAccount } from '../../../lib/_accounts';
 
@@ -187,6 +188,56 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Could not update your password. Please try again.' });
     }
     return res.status(200).json({ ok: true, message: 'Your password has been updated.' });
+  }
+
+  // ── forgot password: email a reset link (valid for one hour) ───────────────
+  // Always answers the same way, so the form cannot be used to find out which emails have accounts.
+  if (action === 'forgot') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const body = await readJsonBody(req);
+    const email = (body.email || '').trim().toLowerCase();
+    const reply = { ok: true, message: 'If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.' };
+    if (!email || !isValidEmail(email)) return res.status(200).json(reply);
+
+    const studentId = await kvRequest(['GET', `student:email:${email}`]).catch(() => null);
+    if (!studentId) return res.status(200).json(reply);
+
+    const token = randomBytes(32).toString('hex');
+    const tokenKey = createHash('sha256').update(token).digest('hex');
+    await kvRequest(['SET', `pwreset:${tokenKey}`, studentId, 'EX', '3600']);
+
+    const base = `https://${req.headers.host}`;
+    const link = `${base}/student-portal.html?reset=${token}`;
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'Reset your student portal password',
+        html: `<p>We received a request to reset your password for the student portal.</p><p><a href="${link}">Choose a new password</a></p><p>This link works for one hour. If you did not ask for this, you can ignore this email.</p>`,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'Could not send the reset email right now. Please try again later.' });
+    }
+    return res.status(200).json(reply);
+  }
+
+  // ── reset password with the emailed token ─────────────────────────────────
+  if (action === 'reset') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const body = await readJsonBody(req);
+    const token = String(body.token || '');
+    const newPassword = body.newPassword || '';
+    if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json({ error: 'This reset link is not valid. Request a new one.' });
+    if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+
+    const tokenKey = createHash('sha256').update(token).digest('hex');
+    const studentId = await kvRequest(['GET', `pwreset:${tokenKey}`]).catch(() => null);
+    if (!studentId) return res.status(400).json({ error: 'This reset link has expired or was already used. Request a new one.' });
+
+    await kvRequest(['HSET', `student:${studentId}`, 'passwordHash', hashPassword(newPassword)]);
+    await kvRequest(['DEL', `pwreset:${tokenKey}`]);
+    return res.status(200).json({ ok: true, message: 'Your password has been reset. You can log in now.' });
   }
 
   // ── delete account from the login screen ─────────────────────────────────
