@@ -90,6 +90,7 @@ export function StudentProjects() {
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
   }, [items]);
   const [active, setActive] = useState(null);
+  const [limit, setLimit] = useState(9);
   if (loading) return <div className="pgrid">{[0, 1, 2].map((i) => <div key={i} className="card skel tall" />)}</div>;
   if (!items.length) {
     return (
@@ -104,13 +105,14 @@ export function StudentProjects() {
     );
   }
   const current = groups.find(([k]) => k === active) ? active : groups[0][0];
-  const shown = (groups.find(([k]) => k === current) || [null, []])[1];
+  const all = (groups.find(([k]) => k === current) || [null, []])[1];
+  const shown = all.slice(0, limit);
   return (
     <>
       {groups.length > 1 && (
         <div className="proj-cats" role="tablist" aria-label="Project groups">
           {groups.map(([k, list]) => (
-            <button key={k} type="button" role="tab" aria-selected={k === current} className="proj-cat" onClick={() => setActive(k)}>
+            <button key={k} type="button" role="tab" aria-selected={k === current} className="proj-cat" onClick={() => { setActive(k); setLimit(9); }}>
               {k} <span>{list.length}</span>
             </button>
           ))}
@@ -123,7 +125,7 @@ export function StudentProjects() {
             <ProjectImage src={p.imageUrl} alt={p.title} fallback={initials(p.title || 'P')} />
           </div>
           <div className="body lift">
-            <span className="tag">by {p.studentName}</span>
+            <span className="tag">by {p.studentName}{p.regNo ? ` · Reg# ${p.regNo}` : ''}</span>
             <h3>{p.title}</h3>
             <p>{p.description}</p>
             {p.tech?.filter(Boolean).length > 0 && <div className="chips">{p.tech.filter(Boolean).map((t) => <span key={t}>{t.trim()}</span>)}</div>}
@@ -137,6 +139,11 @@ export function StudentProjects() {
         </Tilt>
       ))}
     </div>
+    {all.length > limit && (
+      <div style={{ textAlign: 'center', marginTop: 24 }}>
+        <button type="button" className="btn" onClick={() => setLimit(limit + 9)}>Show more projects ({all.length - limit} left)</button>
+      </div>
+    )}
     </>
   );
 }
