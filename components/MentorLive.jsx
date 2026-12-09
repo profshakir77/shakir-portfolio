@@ -39,6 +39,7 @@ function Member({ m, i }) {
           <b className="mname">{m.name}</b>
           <span className="mrole">Mentee{since ? ` since ${since}` : ''}</span>
           {m.regNo && <span className="mrole" style={{ fontSize: 12 }}>Registration # <b>{m.regNo}</b></span>}
+          {(m.className || m.section) && <span className="mrole" style={{ fontSize: 12 }}>{categoryOf(m)}</span>}
           {m.session && <span className="mrole" style={{ fontSize: 12 }}>{m.session}</span>}
           <span className="mstat"><strong>{m.projects}</strong> {m.projects === 1 ? 'project' : 'projects'} shipped</span>
           <span className="mhint">Tap to flip</span>
@@ -59,26 +60,51 @@ function Member({ m, i }) {
   );
 }
 
-export function Team() {
-  const { loading, items } = useApi('/api/team', 'team');
-  if (loading) return <div className="mgrid">{[0, 1, 2, 3].map((i) => <div key={i} className="card skel" />)}</div>;
-  return (
-    <div className="mgrid">
-      {items.map((m, i) => <Member key={m.id || m.name} m={m} i={i} />)}
-      <a className="member join card" href="/student-portal.html">
-        <span className="join-plus" aria-hidden="true">+</span>
-        <b className="mname">Your name here</b>
-        <span className="mrole">Join the team as a mentee and get your work on this page.</span>
-        <span className="go">Join as a student →</span>
-      </a>
-    </div>
-  );
-}
-
-// Group label for a project: class and section, or "Other" when the student has neither.
+// Group label for a student or project: class and section, or "Other" when neither is set.
 function categoryOf(p) {
   if (!p.className && !p.section) return 'Other';
   return [p.className, p.section ? 'Section ' + p.section : ''].filter(Boolean).join(' · ');
+}
+
+export function Team() {
+  const { loading, items } = useApi('/api/team', 'team');
+  const groups = useMemo(() => {
+    const map = new Map();
+    items.forEach((m) => {
+      const k = categoryOf(m);
+      map.set(k, [...(map.get(k) || []), m]);
+    });
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+  }, [items]);
+  const [active, setActive] = useState('All');
+  if (loading) return <div className="mgrid">{[0, 1, 2, 3].map((i) => <div key={i} className="card skel" />)}</div>;
+  const current = active === 'All' || groups.some(([k]) => k === active) ? active : 'All';
+  const shown = current === 'All' ? items : (groups.find(([k]) => k === current) || [null, []])[1];
+  return (
+    <>
+      {groups.length > 1 && (
+        <div className="proj-cats" role="tablist" aria-label="Mentee classes">
+          <button type="button" role="tab" aria-selected={current === 'All'} className="proj-cat" onClick={() => setActive('All')}>
+            All <span>{items.length}</span>
+          </button>
+          {groups.map(([k, list]) => (
+            <button key={k} type="button" role="tab" aria-selected={k === current} className="proj-cat" onClick={() => setActive(k)}>
+              {k} <span>{list.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mgrid">
+        {shown.map((m, i) => <Member key={m.id || m.name} m={m} i={i} />)}
+        <a className="member join card" href="/student-portal.html">
+          <span className="join-plus" aria-hidden="true">+</span>
+          <b className="mname">Your name here</b>
+          <span className="mrole">Join the team as a mentee and get your work on this page.</span>
+          <span className="go">Join as a student →</span>
+        </a>
+      </div>
+    </>
+  );
 }
 
 export function StudentProjects() {
