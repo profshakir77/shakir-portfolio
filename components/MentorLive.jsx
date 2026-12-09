@@ -125,7 +125,8 @@ export function StudentProjects() {
             <ProjectImage src={p.imageUrl} alt={p.title} fallback={initials(p.title || 'P')} />
           </div>
           <div className="body lift">
-            <span className="tag">by {p.studentName}{p.regNo ? ` · Reg# ${p.regNo}` : ''}</span>
+            <span className="tag">by {p.studentName}</span>
+            {p.regNo && <p style={{ fontSize: 13, opacity: 0.75, margin: '4px 0 0' }}>Registration # <b>{p.regNo}</b></p>}
             <h3>{p.title}</h3>
             <p>{p.description}</p>
             {p.tech?.filter(Boolean).length > 0 && <div className="chips">{p.tech.filter(Boolean).map((t) => <span key={t}>{t.trim()}</span>)}</div>}
