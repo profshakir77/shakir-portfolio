@@ -164,6 +164,14 @@
           <div class="form-group"><label for="regEmail">Air University student email</label><input type="email" id="regEmail" required autocomplete="email" placeholder="2501251@students.au.edu.pk"><small class="hint">Use your university email, for example 2501251@students.au.edu.pk.</small></div>
           <div class="form-group"><label for="regPass">Password <span style="font-weight:400;color:var(--ink-dim)">(min 8 characters)</span></label><input type="password" id="regPass" required autocomplete="new-password"></div>
           <div class="form-group"><label for="regStudentId">Student ID</label><input type="text" id="regStudentId" required maxlength="30" placeholder="e.g. 2501380"></div>
+          <div class="form-group"><label for="regSession">Session</label>
+            <select id="regSession" required>
+              <option value="">Select session</option>
+              <option value="Fall 2026">Fall 2026</option>
+              <option value="Spring 2027">Spring 2027</option>
+              <option value="Fall 2027">Fall 2027</option>
+            </select>
+          </div>
           <div class="form-group"><label for="regSemester">Semester</label>
             <select id="regSemester" required>
               <option value="">Select semester</option>
@@ -557,6 +565,7 @@
             linkedin: document.getElementById('regLinkedin').value,
             studentId: document.getElementById('regStudentId').value,
             semester: document.getElementById('regSemester').value,
+            session: document.getElementById('regSession').value,
             offeringId: document.getElementById('regOffering').value,
             section: document.getElementById('regSection').value,
             photo: images[0],
