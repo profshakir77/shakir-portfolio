@@ -7,6 +7,10 @@ import { readJsonBody, kvRequest, isValidEmail, setCors, sendEmail } from '../..
 import { verifyPassword, signJWT, hashPassword, verifyJWT, getTokenFromReq } from '../../../lib/_auth';
 import { deleteStudentAccount } from '../../../lib/_accounts';
 
+// Academic sessions students can register for. Older accounts without one show the default.
+const SESSIONS = ['Fall 2026', 'Spring 2027', 'Fall 2027'];
+const DEFAULT_SESSION = 'Fall 2026';
+
 export default async function handler(req, res) {
   setCors(res);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -28,6 +32,7 @@ export default async function handler(req, res) {
     const linkedin = (body.linkedin || '').trim().slice(0, 200);
     const studentId = String(body.studentId || '').trim().slice(0, 30);
     const semester = String(body.semester || '').trim();
+    const session = String(body.session || '').trim();
     const offeringId = String(body.offeringId || '').trim().slice(0, 60);
     const section = String(body.section || '').trim().toUpperCase().slice(0, 10);
     const photo = String(body.photo || '');
@@ -41,6 +46,7 @@ export default async function handler(req, res) {
     }
     if (!studentId) return res.status(400).json({ error: 'Student ID (roll number) is required.' });
     if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Choose a semester from 1 to 8.' });
+    if (!SESSIONS.includes(session)) return res.status(400).json({ error: 'Choose your session.' });
     if (!offeringId) return res.status(400).json({ error: 'Choose your course.' });
     if (!section) return res.status(400).json({ error: 'Choose your section.' });
 
@@ -75,7 +81,7 @@ export default async function handler(req, res) {
     await kvRequest(['HSET', `student:${id}`,
       'id', id, 'name', name, 'email', email, 'passwordHash', passwordHash,
       'bio', bio, 'github', github, 'linkedin', linkedin,
-      'studentId', studentId, 'semester', semester, 'className', className,
+      'studentId', studentId, 'semester', semester, 'session', session, 'className', className,
       'section', section, 'subjectName', subjectName, 'shift', shift,
       'offeringId', offeringId,
       'status', 'pending', 'createdAt', String(createdAt),
@@ -140,7 +146,7 @@ export default async function handler(req, res) {
     const hasIdCard = !!(await kvRequest(['EXISTS', `student:file:${payload.id}:idcard`]).catch(() => 0));
 
     return res.status(200).json({
-      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status, studentId: student.studentId, className: student.className, semester: student.semester, section: student.section, shift: student.shift, subjectName: student.subjectName, hasIdCard },
+      student: { id: student.id, name: student.name, email: student.email, bio: student.bio, github: student.github, linkedin: student.linkedin, status: student.status, studentId: student.studentId, className: student.className, semester: student.semester, section: student.section, shift: student.shift, subjectName: student.subjectName, session: student.session || DEFAULT_SESSION, hasIdCard },
     });
   }
 

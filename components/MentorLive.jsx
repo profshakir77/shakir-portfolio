@@ -39,6 +39,7 @@ function Member({ m, i }) {
           <b className="mname">{m.name}</b>
           <span className="mrole">Mentee{since ? ` since ${since}` : ''}</span>
           {m.regNo && <span className="mrole" style={{ fontSize: 12 }}>Registration # <b>{m.regNo}</b></span>}
+          {m.session && <span className="mrole" style={{ fontSize: 12 }}>{m.session}</span>}
           <span className="mstat"><strong>{m.projects}</strong> {m.projects === 1 ? 'project' : 'projects'} shipped</span>
           <span className="mhint">Tap to flip</span>
         </span>
@@ -127,7 +128,7 @@ export function StudentProjects() {
           </div>
           <div className="body lift">
             <span className="tag">by {p.studentName}</span>
-            {p.regNo && <p style={{ fontSize: 13, opacity: 0.75, margin: '4px 0 0' }}>Registration # <b>{p.regNo}</b></p>}
+            {(p.regNo || p.session) && <p style={{ fontSize: 13, opacity: 0.75, margin: '4px 0 0' }}>{[p.regNo && <span key="r">Registration # <b>{p.regNo}</b></span>, p.session && <span key="s">{p.session}</span>].filter(Boolean).reduce((a, b) => [a, ' · ', b])}</p>}
             <h3>{p.title}</h3>
             <p>{p.description}</p>
             {p.tech?.filter(Boolean).length > 0 && <div className="chips">{p.tech.filter(Boolean).map((t) => <span key={t}>{t.trim()}</span>)}</div>}
