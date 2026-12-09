@@ -45,6 +45,8 @@ export default async function handler(req, res) {
         joined: Number(s.createdAt) || null,
         regNo: (s.studentId || '').slice(0, 30),
         session: s.session || 'Fall 2026',
+        className: (s.className || '').slice(0, 60),
+        section: (s.section || '').slice(0, 10),
       };
     }));
     const list = team.filter(Boolean).sort((a, b) => b.projects - a.projects || (a.joined || 0) - (b.joined || 0));
