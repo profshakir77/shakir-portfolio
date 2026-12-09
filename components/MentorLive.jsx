@@ -39,8 +39,9 @@ function Member({ m, i }) {
           <b className="mname">{m.name}</b>
           <span className="mrole">Mentee{since ? ` since ${since}` : ''}</span>
           {m.regNo && <span className="mrole" style={{ fontSize: 12 }}>Registration # <b>{m.regNo}</b></span>}
-          {(m.className || m.section) && <span className="mrole" style={{ fontSize: 12 }}>{categoryOf(m)}</span>}
-          {m.session && <span className="mrole" style={{ fontSize: 12 }}>{m.session}</span>}
+          {(m.className || m.section || m.session) && (
+            <span className="mrole" style={{ fontSize: 12 }}>{[m.className || m.section ? categoryOf(m) : '', m.session].filter(Boolean).join(' · ')}</span>
+          )}
           <span className="mstat"><strong>{m.projects}</strong> {m.projects === 1 ? 'project' : 'projects'} shipped</span>
           <span className="mhint">Tap to flip</span>
         </span>
