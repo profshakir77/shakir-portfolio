@@ -38,6 +38,7 @@ function Member({ m, i }) {
           </span>
           <b className="mname">{m.name}</b>
           <span className="mrole">Mentee{since ? ` since ${since}` : ''}</span>
+          {m.regNo && <span className="mrole" style={{ fontSize: 12 }}>Registration # <b>{m.regNo}</b></span>}
           <span className="mstat"><strong>{m.projects}</strong> {m.projects === 1 ? 'project' : 'projects'} shipped</span>
           <span className="mhint">Tap to flip</span>
         </span>
