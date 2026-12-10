@@ -23,7 +23,7 @@ export default async function handler(req, res) {
         ]);
         return {
           id: s.id, name: s.name, email: s.email, bio: s.bio, github: s.github, status: s.status, createdAt: Number(s.createdAt),
-          studentId: s.studentId || '', semester: s.semester || '', className: s.className || '', section: s.section || '',
+          studentId: s.studentId || '', session: s.session || 'Fall 2026', semester: s.semester || '', className: s.className || '', section: s.section || '',
           subjectName: s.subjectName || '', shift: s.shift || '', offeringId: s.offeringId || '',
           hasPhoto: !!hasPhoto, hasIdCard: !!hasIdCard,
         };

@@ -378,6 +378,7 @@
   var studentFilter = 'all';
   var studentQuery = '';
   var studentSemester = '';
+  var studentSession = '';
   var studentSection = '';
   var studentClass = '';
   var studentShift = '';
@@ -462,6 +463,7 @@
       if (studentCourse && [s.subjectName, s.className, s.shift].join('|') !== studentCourse) return false;
       if (studentClass && s.className !== studentClass) return false;
       if (studentShift && s.shift !== studentShift) return false;
+      if (studentSession && (s.session || 'Fall 2026') !== studentSession) return false;
       if (studentSemester && String(s.semester) !== studentSemester) return false;
       if (studentSection && String(s.section) !== studentSection) return false;
       if (studentFilter !== 'all' && s.status !== studentFilter) return false;
@@ -494,6 +496,7 @@
             (function () {
               var academic = [
                 s.studentId ? 'Roll no. ' + s.studentId : '',
+                'Session ' + (s.session || 'Fall 2026'),
                 s.semester ? 'Semester ' + s.semester : '',
                 s.className || '',
                 s.shift ? capitalise(s.shift) + ' shift' : '',
@@ -576,6 +579,10 @@
   });
   $('studentShift').addEventListener('change', function (e) {
     studentShift = e.target.value;
+    renderStudents();
+  });
+  $('studentSession').addEventListener('change', function (e) {
+    studentSession = e.target.value;
     renderStudents();
   });
   $('studentSemester').addEventListener('change', function (e) {
