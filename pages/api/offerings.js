@@ -7,6 +7,16 @@
 import { readJsonBody, kvRequest, checkAdminAuth, setCors } from '../../lib/_util';
 
 const SHIFTS = ['morning', 'evening'];
+const SESSION_TERMS = ['Summer', 'Fall'];
+
+// Reads the session from the body: a season (Summer or Fall) and a four-digit year.
+function parseSession(body) {
+  const term = String(body.sessionTerm || '').trim();
+  const year = String(body.sessionYear || '').trim();
+  if (!SESSION_TERMS.includes(term)) return null;
+  if (!/^20\d{2}$/.test(year)) return null;
+  return { term, year, label: `${term} ${year}` };
+}
 
 function parseSections(raw) {
   const list = Array.isArray(raw) ? raw : String(raw || '').split(/[,\s]+/);
@@ -41,7 +51,7 @@ export default async function handler(req, res) {
         const o = rowToObject(fields);
         let sections = [];
         try { sections = JSON.parse(o.sections || '[]'); } catch (e) { sections = []; }
-        return { id, subject: o.subject, className: o.className, shift: o.shift, semester: o.semester, sections };
+        return { id, subject: o.subject, className: o.className, shift: o.shift, semester: o.semester, session: o.session || '', sections };
       }));
       const offerings = items.filter(Boolean).sort((a, b) =>
         Number(a.semester) - Number(b.semester) ||
@@ -60,21 +70,23 @@ export default async function handler(req, res) {
       const shift = String(body.shift || '').trim().toLowerCase();
       const semester = String(body.semester || '').trim();
       const sections = parseSections(body.sections);
+      const session = parseSession(body);
 
       if (!subject) return res.status(400).json({ error: 'Subject name is required.' });
       if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-VII).' });
       if (!SHIFTS.includes(shift)) return res.status(400).json({ error: 'Shift must be morning or evening.' });
       if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Semester must be 1 to 8.' });
       if (!sections) return res.status(400).json({ error: 'Enter up to 10 sections, such as A, B, C.' });
+      if (!session) return res.status(400).json({ error: 'Choose a session season (Summer or Fall) and a year.' });
 
       const id = `of_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const createdAt = Date.now();
       await kvRequest(['HSET', `offering:${id}`,
         'id', id, 'subject', subject, 'className', className, 'shift', shift,
-        'semester', semester, 'sections', JSON.stringify(sections), 'createdAt', String(createdAt),
+        'semester', semester, 'sections', JSON.stringify(sections), 'session', session.label, 'createdAt', String(createdAt),
       ]);
       await kvRequest(['ZADD', 'offerings', String(createdAt), id]);
-      return res.status(201).json({ offering: { id, subject, className, shift, semester, sections } });
+      return res.status(201).json({ offering: { id, subject, className, shift, semester, session: session.label, sections } });
     }
 
     if (req.method === 'PATCH') {
@@ -88,18 +100,20 @@ export default async function handler(req, res) {
       const shift = String(body.shift || '').trim().toLowerCase();
       const semester = String(body.semester || '').trim();
       const sections = parseSections(body.sections);
+      const session = parseSession(body);
 
       if (!subject) return res.status(400).json({ error: 'Subject name is required.' });
       if (!className) return res.status(400).json({ error: 'Class is required (e.g. BSCS-VII).' });
       if (!SHIFTS.includes(shift)) return res.status(400).json({ error: 'Shift must be morning or evening.' });
       if (!/^[1-8]$/.test(semester)) return res.status(400).json({ error: 'Semester must be 1 to 8.' });
       if (!sections) return res.status(400).json({ error: 'Enter up to 10 sections, such as A, B, C.' });
+      if (!session) return res.status(400).json({ error: 'Choose a session season (Summer or Fall) and a year.' });
 
       await kvRequest(['HSET', `offering:${id}`,
         'subject', subject, 'className', className, 'shift', shift,
-        'semester', semester, 'sections', JSON.stringify(sections),
+        'semester', semester, 'sections', JSON.stringify(sections), 'session', session.label,
       ]);
-      return res.status(200).json({ offering: { id, subject, className, shift, semester, sections } });
+      return res.status(200).json({ offering: { id, subject, className, shift, semester, session: session.label, sections } });
     }
 
     if (req.method === 'DELETE') {

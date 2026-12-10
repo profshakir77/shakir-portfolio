@@ -663,6 +663,7 @@
           '<div class="item-main">' +
             '<h4>' + escapeHtml(c.subject) + '</h4>' +
             '<p class="course-meta">' + escapeHtml(c.className) + ' &middot; Semester ' + escapeHtml(c.semester) + ' &middot; ' + escapeHtml(capitalise(c.shift)) + ' shift</p>' +
+            '<p class="course-meta">Session: ' + escapeHtml(c.session || 'Not set') + '</p>' +
             '<p class="course-meta">Sections: ' + escapeHtml((c.sections || []).join(', ')) + '</p>' +
           '</div>' +
           '<div class="item-actions"><button type="button" class="act" data-act="edit-course" data-id="' + id + '">Edit</button><button type="button" class="act act-danger" data-act="delete-course" data-id="' + id + '" data-name="' + escapeHtml(c.subject + ' (' + c.className + ')') + '">Delete</button></div>' +
@@ -681,6 +682,8 @@
       shift: $('courseShift').value,
       semester: $('courseSemester').value,
       sections: $('courseSections').value,
+      sessionTerm: $('courseSessionTerm').value,
+      sessionYear: $('courseSessionYear').value.trim(),
     };
     btn.disabled = true;
     var editing = editingCourseId;
@@ -805,6 +808,9 @@
     $('courseShift').value = c.shift || '';
     $('courseSemester').value = String(c.semester || '');
     $('courseSections').value = (c.sections || []).join(', ');
+    var sessionParts = String(c.session || '').split(' ');
+    $('courseSessionTerm').value = sessionParts[0] || '';
+    $('courseSessionYear').value = sessionParts[1] || '';
     $('courseSubmitBtn').textContent = 'Save changes';
     $('courseCancelBtn').hidden = false;
     $('courseStatus').textContent = '';
@@ -862,7 +868,7 @@
       return;
     }
     sel.innerHTML = courses.map(function (c) {
-      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.subject + ' | ' + c.className + ' | Sem ' + c.semester + ' | ' + capitalise(c.shift)) + '</option>';
+      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.subject + ' | ' + c.className + ' | Sem ' + c.semester + ' | ' + capitalise(c.shift) + (c.session ? ' | ' + c.session : '')) + '</option>';
     }).join('');
   }
 
