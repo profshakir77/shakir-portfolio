@@ -378,7 +378,8 @@
   var studentFilter = 'all';
   var studentQuery = '';
   var studentSemester = '';
-  var studentSession = '';
+  var studentSessionYear = '';
+  var studentSessionTerm = '';
   var studentSection = '';
   var studentClass = '';
   var studentShift = '';
@@ -463,7 +464,9 @@
       if (studentCourse && [s.subjectName, s.className, s.shift].join('|') !== studentCourse) return false;
       if (studentClass && s.className !== studentClass) return false;
       if (studentShift && s.shift !== studentShift) return false;
-      if (studentSession && (s.session || 'Fall 2026') !== studentSession) return false;
+      var sess = String(s.session || 'Fall 2026');
+      if (studentSessionYear && sess.indexOf(studentSessionYear) === -1) return false;
+      if (studentSessionTerm && sess.indexOf(studentSessionTerm) !== 0) return false;
       if (studentSemester && String(s.semester) !== studentSemester) return false;
       if (studentSection && String(s.section) !== studentSection) return false;
       if (studentFilter !== 'all' && s.status !== studentFilter) return false;
@@ -581,8 +584,12 @@
     studentShift = e.target.value;
     renderStudents();
   });
-  $('studentSession').addEventListener('change', function (e) {
-    studentSession = e.target.value;
+  $('studentSessionYear').addEventListener('input', function (e) {
+    studentSessionYear = e.target.value.trim();
+    renderStudents();
+  });
+  $('studentSessionTerm').addEventListener('change', function (e) {
+    studentSessionTerm = e.target.value;
     renderStudents();
   });
   $('studentSemester').addEventListener('change', function (e) {
