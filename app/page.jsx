@@ -1,4 +1,5 @@
 import Hero3D from '../components/Hero3D';
+import MenteeStats from '../components/MenteeStats';
 import Float3D from '../components/Float3D';
 import SkillsGlobe3D from '../components/SkillsGlobe3D';
 import ProjectCard from '../components/ProjectCard';
@@ -114,6 +115,13 @@ export default function Home() {
             <p>Some client work is under NDA, so this is a sample. Two free tools are live for you to try. <a href="/work">All projects</a></p>
           </div>
           <div className="pgrid">{featured.map((p, i) => <ProjectCard key={p.slug} p={p} wide={i === 0 || p.wide} />)}</div>
+        </div>
+      </section>
+
+      <section id="stats">
+        <div className="wrap">
+          <div className="shead"><div><h2>Who is in the mentorship right now.</h2></div><p>Live numbers from the mentee list on the mentorship page.</p></div>
+          <MenteeStats />
         </div>
       </section>
 

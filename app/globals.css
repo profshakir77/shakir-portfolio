@@ -93,6 +93,16 @@ section{padding:104px 0 0}
 .trust{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:8px 32px;margin-top:40px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
 .trust b{display:block;font:700 24px var(--serif);color:var(--text)}
 @media (max-width:620px){.trust{grid-template-columns:1fr 1fr}}
+.mstats{padding:28px;display:grid;gap:24px}
+.mstats-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mstats-tot b{display:block;font:700 34px var(--serif);color:var(--text)}
+.mstats-tot span{font-size:13px;color:var(--muted)}
+.mstats-bars{list-style:none;display:grid;gap:12px}
+.mstats-bars li{display:grid;grid-template-columns:150px 1fr 40px;gap:12px;align-items:center;font-size:14px;color:var(--body)}
+.mstats-track{height:12px;border-radius:999px;background:var(--bg3);overflow:hidden}
+.mstats-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--navy2))}
+.mstats-bars b{text-align:right;color:var(--text)}
+@media (max-width:620px){.mstats-bars li{grid-template-columns:110px 1fr 30px}}
 .stage{position:relative;height:min(520px,68vw);min-height:340px}
 .stage canvas{width:100%!important;height:100%!important}
 .stage-fallback{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 40% 40%,var(--bg3),transparent 70%)}
