@@ -20,9 +20,16 @@ const screens = {
       ))}
     </>
   ),
+  Shop: (
+    <div className="shop-grid">
+      {[['Chew toy', '$12'], ['Cat bed', '$39'], ['Leash', '$18'], ['Treats', '$9']].map(([n, p]) => (
+        <div className="prod" key={n}><i /><b>{n}</b><span>{p}</span></div>
+      ))}
+    </div>
+  ),
   Profile: (
     <>
-      <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'linear-gradient(135deg,var(--accent),var(--accent-2))' }} />
+      <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'linear-gradient(135deg,var(--accent),var(--navy2))' }} />
       <div className="bar" style={{ width: '55%' }} /><div className="bar" style={{ width: '35%' }} />
       <div className="tile">Notifications <b style={{ fontSize: 15, display: 'inline', float: 'right' }}>On</b></div>
       <div className="tile">Dark mode <b style={{ fontSize: 15, display: 'inline', float: 'right' }}>Auto</b></div>
@@ -37,7 +44,7 @@ export default function ProtoDevice() {
       <Tilt className="device" max={14}>
         <div className="scr">
           <div className="proto-screen" key={tab}>
-            <div style={{ font: '700 18px var(--display)' }}>{tab}</div>
+            <div style={{ font: '700 18px var(--serif)', color: 'var(--text)' }}>{tab}</div>
             {screens[tab]}
           </div>
           <div className="proto-tabs">
