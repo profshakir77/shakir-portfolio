@@ -14,16 +14,16 @@ export default function OgImage() {
             <rect width="64" height="64" rx="14" fill="#FFFFFF" />
             <path d="M29 19.5h-8.5a6.25 6.25 0 0 0 0 12.5h3a6.25 6.25 0 0 1 0 12.5H14.5" fill="none" stroke="#0B1F3A" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M36.5 19.5v25M49.5 19.5v25M36.5 32h13" fill="none" stroke="#0B1F3A" strokeWidth="4.6" strokeLinecap="round" />
-            <rect x="14.5" y="50" width="35" height="3.6" rx="1.8" fill="#E8603C" />
+            <rect x="14.5" y="50" width="35" height="3.6" rx="1.8" fill="#B8893B" />
           </svg>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 34, fontWeight: 700 }}>Shakir Hussain</div>
-            <div style={{ fontSize: 18, letterSpacing: 4, color: '#F7A285' }}>FULL-STACK DEVELOPER</div>
+            <div style={{ fontSize: 18, letterSpacing: 4, color: '#E9C47A' }}>FULL-STACK DEVELOPER</div>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 70, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5 }}>Websites and web apps</div>
-          <div style={{ fontSize: 70, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5, color: '#F07A57' }}>for European businesses.</div>
+          <div style={{ fontSize: 70, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5, color: '#D9A94A' }}>for European businesses.</div>
         </div>
         <div style={{ display: 'flex', gap: 14, fontSize: 24, color: 'rgba(255,255,255,.85)' }}>
           {['213+ websites', 'Fixed quotes in EUR', 'CET-friendly hours', 'AI chatbots'].map((t) => (

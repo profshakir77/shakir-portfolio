@@ -27,7 +27,7 @@ export default function Float3D({ shape = 'knot', side = 'right' }) {
 
       const css = getComputedStyle(document.documentElement);
       const col = (n, f) => new THREE.Color(css.getPropertyValue(n).trim() || f);
-      const accent = col('--accent', '#E8603C');
+      const accent = col('--accent', '#B8893B');
       const navy = col('--navy2', '#16325C');
 
       scene.add(new THREE.AmbientLight(0xffffff, 0.6));
