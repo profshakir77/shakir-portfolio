@@ -52,10 +52,10 @@ export default function Home() {
               <div><b>Shakir Hussain</b><small>Full-Stack Web Developer &middot; Islamabad</small></div>
             </div>
             <span className="status"><i />Available for new projects in Europe</span>
-            <h1>Websites and web apps for <span className="em">European businesses.</span></h1>
+            <h1>Websites and web apps for European businesses.</h1>
             <p className="lede">I&apos;m Shakir Hussain, a full-stack developer working with businesses across Europe. I plan, design and build fast websites, online stores and custom web apps, with clear fixed prices in EUR and calls that fit your working day.</p>
             <div className="cta">
-              <a className="btn primary" href="/contact.html">Get a fixed quote &rarr;</a>
+              <a className="btn primary" href="/contact.html">Get a fixed quote</a>
               <a className="btn" href="https://wa.me/923059494585?text=Hi%20Shakir%2C%20I%27d%20like%20to%20book%20a%2015-minute%20call%20about%20a%20project.%20My%20preferred%20day%20and%20time%20(CET)%20is%3A%20" target="_blank" rel="noopener">Book a 15-min call</a>
               <a className="btn" href="/work">See my work</a>
             </div>
@@ -80,14 +80,14 @@ export default function Home() {
         <Float3D shape="cubes" side="right" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">What I do</div><h2>One developer for the whole project, or the part you need.</h2></div>
+            <div><h2>One developer for the whole project, or the part you need.</h2></div>
             <p>Every job starts with a short call and a written scope. You know the price before anything starts. <a href="/services.html">Services &amp; prices</a></p>
           </div>
           <div className="sgrid" style={{ perspective: 1200 }}>
             {services.map((s) => (
               <Tilt key={s.title} className="card svc" max={5}>
                 <span className="svc-ico lift"><Icon name={s.icon} size={22} /></span>
-                <h3 className="lift">{s.title}</h3><p>{s.text}</p><a href={s.href}>{s.link} &rarr;</a>
+                <h3 className="lift">{s.title}</h3><p>{s.text}</p><a href={s.href}>{s.link}</a>
               </Tilt>
             ))}
           </div>
@@ -98,7 +98,7 @@ export default function Home() {
         <Float3D shape="sphere" side="left" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Working together</div><h2>Built for clients in Europe.</h2></div>
+            <div><h2>Built for clients in Europe.</h2></div>
             <p>Remote work only works when it&apos;s easy. Here&apos;s how I keep it that way.</p>
           </div>
           <div className="why">
@@ -110,7 +110,7 @@ export default function Home() {
       <section id="work">
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Selected work</div><h2>Recent projects.</h2></div>
+            <div><h2>Recent projects.</h2></div>
             <p>Some client work is under NDA, so this is a sample. Two free tools are live for you to try. <a href="/work">All projects</a></p>
           </div>
           <div className="pgrid">{featured.map((p, i) => <ProjectCard key={p.slug} p={p} wide={i === 0 || p.wide} />)}</div>
@@ -121,7 +121,7 @@ export default function Home() {
         <Float3D shape="gem" side="right" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Pricing</div><h2>Clear starting prices.</h2></div>
+            <div><h2>Clear starting prices.</h2></div>
             <p>Every project gets a fixed quote after a short call. Ongoing work and changes are €50 to €65 per hour. <a href="/services.html#estimate">Price estimator</a></p>
           </div>
           <div className="pricing">
@@ -153,7 +153,7 @@ export default function Home() {
         <Float3D shape="gem" side="left" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">UAE &amp; Gulf</div><h2>Websites for businesses in Dubai, Sharjah and Ajman.</h2><div className="gulf-ar" lang="ar" dir="rtl">مواقع إلكترونية لأعمالك في الإمارات</div></div>
+            <div><h2>Websites for businesses in Dubai, Sharjah and Ajman.</h2><div className="gulf-ar" lang="ar" dir="rtl">مواقع إلكترونية لأعمالك في الإمارات</div></div>
             <p>Salons, clinics, restaurants and shops in the UAE get a site built for how their customers book: on WhatsApp, in English or Arabic, with prices in AED. <a href="/web-design-uae">UAE web design packages</a> · <a href="https://uae-salon-preview.vercel.app/cleopatra/" target="_blank" rel="noopener">live example</a></p>
           </div>
           <div className="why">
@@ -178,11 +178,11 @@ export default function Home() {
         <div className="wrap">
           <a href="/ai-websites" className="ai-band">
             <div>
-              <div className="kicker">AI for your website</div>
+              
               <h2>A chatbot that actually knows your business.</h2>
               <p>Assistants that answer from your own pages and price lists, qualify enquiries and hand tricky questions to your team. Plus smart search, document automation and AI integrations.</p>
             </div>
-            <span className="btn">See AI services &rarr;</span>
+            <span className="btn">See AI services</span>
           </a>
         </div>
       </section>
@@ -190,7 +190,7 @@ export default function Home() {
       <section id="skills">
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Skills</div><h2>The tools I use every week.</h2></div>
+            <div><h2>The tools I use every week.</h2></div>
             <p>I choose the stack that suits your project and budget, not the one that&apos;s trending.</p>
           </div>
           <SkillsGlobe3D />
@@ -201,14 +201,14 @@ export default function Home() {
       <section>
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">How I work</div><h2>You see it before I build it.</h2></div>
+            <div><h2>You see it before I build it.</h2></div>
           </div>
           <div className="split" style={{ perspective: 1200 }}>
             <Tilt as="a" href="/prototyping" className="card teaser">
               <div className="kicker lift">Prototyping</div>
               <h3 className="lift">Click through your site before it exists.</h3>
               <p>Wireframes first, then a clickable design you can open on your phone. Changing a layout takes minutes, not days.</p>
-              <span className="go">How prototyping works &rarr;</span>
+              <span className="go">How prototyping works</span>
             </Tilt>
             <Tilt as="a" href="/full-stack" className="card teaser">
               <div className="kicker lift">Full-stack</div>
@@ -218,7 +218,7 @@ export default function Home() {
                   <div className="layer l1">DB</div><div className="layer l2">API</div><div className="layer l3">UI</div><div className="layer l4">DEPLOY</div>
                 </div>
               </div>
-              <span className="go">See the stack and a live API demo &rarr;</span>
+              <span className="go">See the stack and a live API demo</span>
             </Tilt>
           </div>
         </div>
@@ -227,7 +227,7 @@ export default function Home() {
       <section id="why-me">
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Why work with me</div><h2>What you get on every project.</h2></div>
+            <div><h2>What you get on every project.</h2></div>
             <p>Five things I hold myself to, whether it&apos;s a one-page site or a full web app.</p>
           </div>
           <div className="whyme">
@@ -246,7 +246,7 @@ export default function Home() {
       <section id="articles">
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Latest articles</div><h2>Guides from real client work.</h2></div>
+            <div><h2>Guides from real client work.</h2></div>
             <p>Practical write-ups on pricing, SEO and building websites. <a href="/blog.html">All articles</a></p>
           </div>
           <div className="agrid">
@@ -266,7 +266,7 @@ export default function Home() {
         <Float3D shape="rings" side="right" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker">Reviews</div><h2>What clients say.</h2></div>
+            <div><h2>What clients say.</h2></div>
             <p>Worked with me before? <a href="/leave-review">Leave a review</a></p>
           </div>
           <Reviews />
@@ -275,7 +275,7 @@ export default function Home() {
 
       <section id="teaching">
         <div className="wrap">
-          <div className="shead"><div><div className="kicker">Teaching</div><h2>I also teach this.</h2></div><p>Explaining code to students every week keeps my own work clear and well documented.</p></div>
+          <div className="shead"><div><h2>I also teach this.</h2></div><p>Explaining code to students every week keeps my own work clear and well documented.</p></div>
           <div className="teach">
             <div className="card">
               <h3>Demonstrator, Computer Science, Air University</h3>
@@ -300,7 +300,7 @@ export default function Home() {
 
       <section id="certifications">
         <div className="wrap">
-          <div className="shead"><div><div className="kicker">Certifications</div><h2>Always learning.</h2></div><p>Recent training and workshops that keep my skills current.</p></div>
+          <div className="shead"><div><h2>Always learning.</h2></div><p>Recent training and workshops that keep my skills current.</p></div>
           <div className="certs">
             <a className="card cert" href="/certificates/microsoft-copilot-prompt-engineering-2026.jpg" target="_blank" rel="noopener">
               <img src="/certificates/microsoft-copilot-prompt-engineering-2026.jpg" alt="Certificate: Beyond Basic AI, Mastering Microsoft Copilot Through Prompt Engineering, awarded to Shakir Hussain" loading="lazy" width="1200" height="927" />
@@ -317,7 +317,7 @@ export default function Home() {
       <section id="faq">
         <Float3D shape="sphere" side="left" />
         <div className="wrap">
-          <div className="shead"><div><div className="kicker">FAQ</div><h2>Questions clients usually ask.</h2></div></div>
+          <div className="shead"><div><h2>Questions clients usually ask.</h2></div></div>
           <div className="faq">
             {faqs.map(([q, a]) => (
               <details key={q} className="card"><summary>{q}</summary><p>{a}</p></details>

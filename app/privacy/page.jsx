@@ -12,7 +12,7 @@ export default function Privacy() {
     <div className="wrap">
       <JsonLd data={breadcrumb('Privacy & imprint', '/privacy')} />
       <div className="pagehead">
-        <div className="kicker">Legal</div>
+        
         <h1>Privacy policy &amp; imprint</h1>
         <p className="lede">Plain-language summary of what data this site collects, why, and what you can ask me to do with it. Last updated October 2026.</p>
       </div>

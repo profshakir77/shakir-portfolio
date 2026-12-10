@@ -29,7 +29,7 @@ export default function AiWebsites() {
     <div className="wrap">
       <JsonLd data={ld} />
       <div className="pagehead">
-        <div className="kicker"><b>AI</b> / Websites &amp; automation</div>
+        
         <h1>AI that helps your customers, <span className="grad">not just a gimmick.</span></h1>
         <p className="lede">Most businesses don&apos;t need a robot on every page. They need fewer repeated emails, faster answers for customers, and less copy-pasting. That&apos;s the kind of AI work I do.</p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 26 }}>
@@ -52,7 +52,7 @@ export default function AiWebsites() {
       <section>
         <div className="split" style={{ alignItems: 'center' }}>
           <div>
-            <div className="kicker"><b>01</b> / Example</div>
+            
             <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', margin: '12px 0' }}>What a website chatbot looks like.</h2>
             <p className="lede">It reads your own pages, so it answers with your prices and policies, not made-up ones. When it isn&apos;t sure, it says so and offers to put the visitor in touch with you.</p>
           </div>
@@ -67,12 +67,12 @@ export default function AiWebsites() {
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>02</b> / How it goes</div><h2>Start small, grow what works.</h2></div></div>
+        <div className="shead"><div><h2>Start small, grow what works.</h2></div></div>
         <div className="steps" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>{steps.map(([t, d]) => <div className="card step" key={t}><h4>{t}</h4><p>{d}</p></div>)}</div>
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>03</b> / Built with</div><h2>Tools behind the AI work.</h2></div></div>
+        <div className="shead"><div><h2>Tools behind the AI work.</h2></div></div>
         <div className="chips big">
           {['OpenAI API', 'Claude API', 'Embeddings & vector search', 'Next.js API routes', 'Node.js', 'Python', 'Redis', 'PostgreSQL', 'WhatsApp & email hand-off', 'Usage limits & logging'].map((t) => <span key={t}>{t}</span>)}
         </div>

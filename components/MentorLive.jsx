@@ -101,7 +101,7 @@ export function Team() {
           <span className="join-plus" aria-hidden="true">+</span>
           <b className="mname">Your name here</b>
           <span className="mrole">Join the team as a mentee and get your work on this page.</span>
-          <span className="go">Join as a student →</span>
+          <span className="go">Join as a student</span>
         </a>
       </div>
     </>

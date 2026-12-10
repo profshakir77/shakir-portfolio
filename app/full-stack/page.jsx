@@ -24,7 +24,7 @@ export default function FullStack() {
       <JsonLd data={breadcrumb('Full-Stack', '/full-stack')} />
       <div className="split" style={{ alignItems: 'center' }}>
         <div className="pagehead">
-          <div className="kicker"><b>API</b> / Full-stack</div>
+          
           <h1>I build the whole thing, <span className="grad">front to back.</span></h1>
           <p className="lede">The page your customer sees, the server behind it, the database and the hosting. One person who knows how it all fits together means fewer hand-offs and faster fixes. Hover the stack to pull it apart.</p>
         </div>
@@ -34,7 +34,7 @@ export default function FullStack() {
       </div>
 
       <section id="layers" style={{ paddingTop: 48 }}>
-        <div className="shead"><div><div className="kicker"><b>01</b> / The layers</div><h2>What goes into a production app.</h2></div></div>
+        <div className="shead"><div><h2>What goes into a production app.</h2></div></div>
         <div className="layers">
           {layers.map(([t, d, s]) => <div className="card lrow" key={t}><b>{t}</b><p>{d}</p><div className="chips"><span>{s}</span></div></div>)}
         </div>
@@ -42,7 +42,7 @@ export default function FullStack() {
 
       <section>
         <div className="shead">
-          <div><div className="kicker"><b>02</b> / Live demo</div><h2>Call this site&apos;s real API.</h2></div>
+          <div><h2>Call this site&apos;s real API.</h2></div>
           <p>This site runs on Next.js with small serverless APIs and a Redis database. The buttons below send real requests from your browser.</p>
         </div>
         <ApiPlayground />
@@ -51,7 +51,7 @@ export default function FullStack() {
       <section>
         <div className="split">
           <div>
-            <div className="kicker"><b>03</b> / Under the hood</div>
+            
             <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', margin: '12px 0' }}>Simple code that&apos;s cheap to run.</h2>
             <p className="lede">The reviews endpoint you just called is a few lines: read IDs from a Redis sorted set, load each review, return only approved ones as JSON. There&apos;s no server sitting idle and costing money. My student portal, file uploads and admin panel all work the same way.</p>
           </div>
@@ -67,7 +67,7 @@ export default function FullStack() {
 
       <section>
         <div className="shead">
-          <div><div className="kicker"><b>04</b> / Case study</div><h2>A complete MERN app, live.</h2></div>
+          <div><h2>A complete MERN app, live.</h2></div>
           <p>Northstar Tuition Academy is a working school tuition platform built with MongoDB, Express, React and Node. Sign in with the demo accounts on the login page to try the student and teacher dashboards, or read the code on GitHub.</p>
         </div>
         <div className="pgrid">{projects.filter((p) => p.slug === 'northstar').map((p) => <ProjectCard key={p.slug} p={p} wide />)}</div>
