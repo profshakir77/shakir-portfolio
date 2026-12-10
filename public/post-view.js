@@ -52,6 +52,8 @@
       document.title = post.title + ' | Shakir Hussain';
       var desc = document.getElementById('pageDescription');
       if (desc) desc.setAttribute('content', post.excerpt || '');
+      var canon = document.getElementById('pageCanonical');
+      if (canon) canon.setAttribute('href', window.location.origin + '/post.html?slug=' + encodeURIComponent(slug));
 
       titleEl.textContent = post.title;
       categoryEl.textContent = post.category;
