@@ -21,7 +21,7 @@ function badge(THREE, src) {
     g.clearRect(0, 0, 128, 128);
     g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2);
     g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(11,31,58,.25)'; g.shadowBlur = 8; g.fill();
-    g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = 'rgba(232,96,60,.55)'; g.stroke();
+    g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = 'rgba(184,137,59,.55)'; g.stroke();
     if (img) g.drawImage(img, 30, 30, 68, 68);
     tex.needsUpdate = true;
   };
@@ -52,7 +52,7 @@ export default function SkillsGlobe3D() {
       camera.position.set(0, 0, small ? 12.5 : 11.2);
 
       const css = getComputedStyle(document.documentElement);
-      const accent = new THREE.Color(css.getPropertyValue('--accent').trim() || '#E8603C');
+      const accent = new THREE.Color(css.getPropertyValue('--accent').trim() || '#B8893B');
       const navy = new THREE.Color(css.getPropertyValue('--navy2').trim() || '#16325C');
 
       scene.add(new THREE.AmbientLight(0xffffff, 0.7));
