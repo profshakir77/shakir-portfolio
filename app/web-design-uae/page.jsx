@@ -35,7 +35,7 @@ export default function WebDesignUae() {
     <div className="wrap">
       <JsonLd data={ld} />
       <div className="pagehead">
-        <div className="kicker"><b>UAE</b> / Dubai, Sharjah, Ajman</div>
+        
         <h1>Web design for UAE businesses, <span className="grad">from AED 1,500.</span></h1>
         <p className="gulf-ar" lang="ar" dir="rtl">تصميم مواقع إلكترونية في دبي والشارقة وعجمان</p>
         <p className="lede">Websites for salons, clinics, restaurants and shops in the UAE. English and Arabic, prices in AED, and WhatsApp booking on every service. I make a free demo of your homepage before you pay anything.</p>
@@ -46,12 +46,12 @@ export default function WebDesignUae() {
       </div>
 
       <section className="gulf">
-        <div className="shead"><div><div className="kicker"><b>01</b> / Why it works</div><h2>Built for how UAE customers book.</h2></div></div>
+        <div className="shead"><div><h2>Built for how UAE customers book.</h2></div></div>
         <div className="why">{gulfPoints.map(([t, d], i) => <div key={t}><span className="num">0{i + 1}</span><h4>{t}</h4><p>{d}</p></div>)}</div>
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>02</b> / Packages</div><h2>Website prices in AED.</h2></div><p>Fixed price agreed before work starts. Care plan from AED 100 per month.</p></div>
+        <div className="shead"><div><h2>Website prices in AED.</h2></div><p>Fixed price agreed before work starts. Care plan from AED 100 per month.</p></div>
         <div className="pricing gulf-plans">
           {gulfPlans.map((p) => (
             <div key={p.name} className={'card plan' + (p.pop ? ' pop' : '')}>
@@ -66,12 +66,12 @@ export default function WebDesignUae() {
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>03</b> / Recent work</div><h2>Salon and business websites.</h2></div><p><a href="/work">See all projects</a></p></div>
+        <div className="shead"><div><h2>Salon and business websites.</h2></div><p><a href="/work">See all projects</a></p></div>
         <div className="pgrid">{work.map((p, i) => <ProjectCard key={p.slug} p={p} wide={i === 0} />)}</div>
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>05</b> / Guides</div><h2>Free guides for UAE businesses.</h2></div></div>
+        <div className="shead"><div><h2>Free guides for UAE businesses.</h2></div></div>
         <ul className="uae-guides">
           <li><a href="/website-cost-dubai-uae-2026.html">How much does a website cost in Dubai and the UAE in 2026?</a></li>
           <li><a href="/salon-website-whatsapp-booking-uae.html">Why every UAE salon needs a website with WhatsApp booking</a></li>
@@ -81,7 +81,7 @@ export default function WebDesignUae() {
       </section>
 
       <section>
-        <div className="shead"><div><div className="kicker"><b>04</b> / FAQ</div><h2>Questions UAE businesses ask.</h2></div></div>
+        <div className="shead"><div><h2>Questions UAE businesses ask.</h2></div></div>
         <div className="faq">{faqs.map(([q, a]) => <details key={q} className="card"><summary>{q}</summary><p>{a}</p></details>)}</div>
       </section>
 

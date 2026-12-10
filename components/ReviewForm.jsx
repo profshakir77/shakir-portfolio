@@ -112,7 +112,7 @@ export default function ReviewForm() {
 
         {status.msg && <p className="rv-err" role="alert">{status.msg}</p>}
         <button type="submit" className="btn primary rv-submit" disabled={status.state === 'sending'}>
-          {status.state === 'sending' ? 'Sending…' : 'Submit review'}<span aria-hidden="true">→</span>
+          {status.state === 'sending' ? 'Sending…' : 'Submit review'}
         </button>
         <p className="rv-note">Reviews are checked before they go live. Your details are only used to show your review.</p>
       </form>

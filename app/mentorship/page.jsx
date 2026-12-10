@@ -47,10 +47,10 @@ export default function Mentorship() {
         <div className="wrap hero-grid">
           <div className="mhero-copy">
             <span className="status"><i />Mentee intake open</span>
-            <h1>Learn by building <span className="em">real things.</span></h1>
+            <h1>Learn by building real things.</h1>
             <p className="lede">A hands-on mentorship program for CS students and new developers. You build real projects, get honest code reviews and ship them live, guided by someone who has delivered 213+ websites and works as a Demonstrator in the Computer Science department at Air University.</p>
             <div className="cta">
-              <a className="btn primary" href="/student-portal.html">Join as a student &rarr;</a>
+              <a className="btn primary" href="/student-portal.html">Join as a student</a>
               <a className="btn" href="#team">Meet the team</a>
             </div>
             <div className="trust">
@@ -68,13 +68,13 @@ export default function Mentorship() {
         <Float3D shape="cubes" side="right" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker"><b>01</b> / The program</div><h2>What you get as a mentee.</h2></div>
+            <div><h2>What you get as a mentee.</h2></div>
             <p>Small groups and direct feedback. The goal is simple: finish with work you are proud to show an employer or a client.</p>
           </div>
           <div className="pillars">
             {pillars.map(([n, t, d]) => (
               <Tilt key={n} className="card pillar" max={10}>
-                <span className="pnum lift">{n}</span>
+                
                 <h3 className="lift">{t}</h3>
                 <p>{d}</p>
               </Tilt>
@@ -86,7 +86,7 @@ export default function Mentorship() {
       <section id="tracks">
         <Float3D shape="gem" side="left" />
         <div className="wrap">
-          <div className="shead"><div><div className="kicker"><b>02</b> / Tracks</div><h2>Pick the path that fits your goal.</h2></div></div>
+          <div className="shead"><div><h2>Pick the path that fits your goal.</h2></div></div>
           <div className="tracks">
             {tracks.map((t, i) => (
               <Tilt key={t.title} className={'card track3d' + (i === 1 ? ' hot' : '')} max={7}>
@@ -103,7 +103,7 @@ export default function Mentorship() {
       <section id="how">
         <Float3D shape="rings" side="right" />
         <div className="wrap">
-          <div className="shead"><div><div className="kicker"><b>03</b> / How it works</div><h2>Four steps from sign-up to showcase.</h2></div></div>
+          <div className="shead"><div><h2>Four steps from sign-up to showcase.</h2></div></div>
           <ol className="path">
             {steps.map(([t, d], i) => (
               <li key={t} className="card"><span className="dot">{i + 1}</span><h4>{t}</h4><p>{d}</p></li>
@@ -116,7 +116,7 @@ export default function Mentorship() {
         <Float3D shape="sphere" side="left" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker"><b>04</b> / The team</div><h2>Meet the mentees.</h2></div>
+            <div><h2>Meet the mentees.</h2></div>
             <p>Students currently in the program. Flip a card to read more about them.</p>
           </div>
           <Team />
@@ -127,7 +127,7 @@ export default function Mentorship() {
         <Float3D shape="knot" side="right" />
         <div className="wrap">
           <div className="shead">
-            <div><div className="kicker"><b>05</b> / Showcase</div><h2>Projects built by mentees.</h2></div>
+            <div><h2>Projects built by mentees.</h2></div>
             <p>Submitted through the <a href="/student-portal.html">student portal</a> and approved for the showcase.</p>
           </div>
           <StudentProjects />
@@ -137,7 +137,7 @@ export default function Mentorship() {
       <section id="faq">
         <Float3D shape="gem" side="left" />
         <div className="wrap">
-          <div className="shead"><div><div className="kicker"><b>06</b> / FAQ</div><h2>Questions students ask.</h2></div></div>
+          <div className="shead"><div><h2>Questions students ask.</h2></div></div>
           <div className="faq">
             {faqs.map(([q, a]) => <details key={q} className="card"><summary>{q}</summary><p>{a}</p></details>)}
           </div>

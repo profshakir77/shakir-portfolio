@@ -22,7 +22,7 @@ export default function Prototyping() {
     <div className="wrap">
       <JsonLd data={breadcrumb('Prototyping', '/prototyping')} />
       <div className="pagehead">
-        <div className="kicker"><b>UI</b> / Prototyping &amp; 3D</div>
+        
         <h1>Try your website <span className="grad">before I build it.</span></h1>
         <p className="lede">The worst moment in any project is hearing &ldquo;that&apos;s not what I pictured&rdquo; after the build is done. So I show you rough layouts and a clickable design in the first week. You change your mind early, when it&apos;s cheap.</p>
       </div>
@@ -33,7 +33,7 @@ export default function Prototyping() {
 
       <section>
         <div className="shead">
-          <div><div className="kicker"><b>01</b> / Wireframe to UI</div><h2>Drag the handle.</h2></div>
+          <div><h2>Drag the handle.</h2></div>
           <p>Same screen, two stages. Once the layout is agreed, the visual design goes quickly.</p>
         </div>
         <Compare />
@@ -42,7 +42,7 @@ export default function Prototyping() {
       <section>
         <div className="split" style={{ alignItems: 'center' }}>
           <div>
-            <div className="kicker"><b>02</b> / Clickable prototype</div>
+            
             <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', margin: '12px 0' }}>Tap through it. It&apos;s live.</h2>
             <p className="lede">This phone is a small working prototype. Tap the tabs, or move your mouse over it. Clients get a link like this to open on their own phone and share with their team before I write the real code.</p>
             <div className="chips" style={{ marginTop: 18 }}><span>Figma</span><span>React prototypes</span><span>User testing</span><span>Design systems</span></div>
@@ -53,7 +53,7 @@ export default function Prototyping() {
 
       <section>
         <div className="shead">
-          <div><div className="kicker"><b>03</b> / 3D &amp; motion</div><h2>3D where it helps, not everywhere.</h2></div>
+          <div><h2>3D where it helps, not everywhere.</h2></div>
           <p>The 3D model on my home page is plain Three.js. It loads after the rest of the page, pauses when you scroll past it, and stays still for people who turn off animations.</p>
         </div>
         <div className="sgrid">
